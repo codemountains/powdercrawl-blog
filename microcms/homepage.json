@@ -1,0 +1,14 @@
+{
+  "apiFields": [
+    {
+      "fieldId": "featuredPost",
+      "name": "おすすめ記事",
+      "kind": "relation",
+      "referencedApiEndpoint": "blogs",
+      "listViewFieldId": "title",
+      "required": true,
+      "description": "トップページの上部に大きく表示する公開記事を1件選択してください。"
+    }
+  ],
+  "customFields": []
+}

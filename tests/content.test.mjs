@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import samples from '../fixtures/posts.json' with { type: 'json' };
 import { prepareArticle, searchRecord } from '../src/lib/article.ts';
-import { articleSchema, fetchPosts } from '../src/lib/microcms.ts';
+import { articleSchema, fetchFeaturedPostId, fetchPosts } from '../src/lib/microcms.ts';
 
 const load = () => fetchPosts('example', 'test-key', 'articles');
 const page = (contents, totalCount = contents.length) => Response.json({ contents, totalCount });
@@ -15,6 +15,35 @@ test('サンプル全件が記事スキーマに一致し、記事IDが重複し
 test('公開記事が0件でも取得に成功する', async t => {
   t.mock.method(globalThis, 'fetch', async () => page([]));
   assert.deepEqual(await load(), []);
+});
+
+test('トップページのオブジェクトからおすすめ記事の参照IDだけを取得する', async t => {
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const url = new URL(input);
+    assert.equal(url.origin + url.pathname, 'https://example.microcms.io/api/v1/homepage');
+    assert.equal(url.searchParams.get('fields'), 'featuredPost');
+    assert.equal(url.searchParams.get('depth'), '0');
+    assert.equal(new Headers(options.headers).get('X-MICROCMS-API-KEY'), 'test-key');
+    assert.equal(options.redirect, 'error');
+    assert.ok(options.signal instanceof AbortSignal);
+    return Response.json({ featuredPost: { id: 'hakuba' } });
+  });
+  assert.equal(await fetchFeaturedPostId('example', 'test-key', 'homepage'), 'hakuba');
+});
+
+test('おすすめ設定の未公開や参照なしは許容し、権限不足や不正な参照は失敗とする', async t => {
+  const responses = [
+    Response.json({ message: 'Not Found' }, { status: 404 }),
+    Response.json({ featuredPost: null }),
+    Response.json({ message: 'Forbidden' }, { status: 403 }),
+    Response.json({ featuredPost: [{ id: 'hakuba' }] }),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  const loadFeatured = () => fetchFeaturedPostId('example', 'test-key', 'homepage');
+  assert.equal(await loadFeatured(), undefined);
+  assert.equal(await loadFeatured(), undefined);
+  await assert.rejects(loadFeatured(), /HTTP 403/);
+  await assert.rejects(loadFeatured(), { name: 'ZodError' });
 });
 
 test('Pagefind用の記事は検索対象を正規化し、表示用のタイトルと並べ替え用の公開日時を保つ', () => {

@@ -1,0 +1,23 @@
+export const PAGE_SIZE = 12;
+
+// microCMS のカテゴリー名を常に URL の 1 セグメントに収める。
+function categorySlug(name: string) {
+  return /^[\p{L}\p{M}\p{N}_-]+$/u.test(name) ? name : `~${Buffer.from(name).toString('base64url')}`;
+}
+
+export function listSlug(page: number, category?: string) {
+  const base = category ? `category/${categorySlug(category)}` : '';
+  return [base, page > 1 && `page/${page}`].filter(Boolean).join('/');
+}
+
+export function listPath(page: number, category?: string) {
+  const slug = listSlug(page, category);
+  return slug ? `/${slug}/` : '/';
+}
+
+export function pageNumbers(current: number, last: number) {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, '…', last];
+  if (current >= last - 3) return [1, '…', last - 4, last - 3, last - 2, last - 1, last];
+  return [1, '…', current - 1, current, current + 1, '…', last];
+}
