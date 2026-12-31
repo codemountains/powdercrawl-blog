@@ -1,0 +1,64 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  repository_dispatch:
+    types: [microcms_build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+
+      - name: Build with sample content
+        if: github.event_name == 'pull_request'
+        run: npm run build
+
+      - name: Build with published microCMS content
+        if: github.ref == 'refs/heads/main'
+        env:
+          MICROCMS_SERVICE_DOMAIN: ${{ secrets.MICROCMS_SERVICE_DOMAIN }}
+          MICROCMS_API_KEY: ${{ secrets.MICROCMS_API_KEY }}
+          MICROCMS_ENDPOINT: ${{ vars.MICROCMS_ENDPOINT }}
+          MICROCMS_HOMEPAGE_ENDPOINT: ${{ vars.MICROCMS_HOMEPAGE_ENDPOINT }}
+        run: |
+          # 接続情報が空だとサンプル記事が生成されるため、本番ではビルドを止める。
+          if [[ -z "${MICROCMS_SERVICE_DOMAIN//[[:space:]]/}" || -z "${MICROCMS_API_KEY//[[:space:]]/}" ]]; then
+            echo "::error::MICROCMS_SERVICE_DOMAIN と MICROCMS_API_KEY は本番ビルドに必須です。"
+            exit 1
+          fi
+          npm run build
+
+      - name: Deploy to Cloudflare Pages
+        if: github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.177.0'
+          command: pages deploy dist --project-name=powdercrawl-blog --branch=main
