@@ -33,6 +33,11 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
     }
     if (id === 'missing') return Response.json({ message: 'internal-error-detail' }, { status: 404 });
     if (id === 'new') return Response.json({ id, title: '書きかけの記事' });
+    if (id === 'images') return Response.json({
+      id,
+      eyecatch: { url: 'https://images.microcms-assets.io/assets/cover.jpg', width: 1800, height: 1200 },
+      content: '<img src="https://images.microcms-assets.io/assets/body.png" width="1200" height="800">',
+    });
     return Response.json({
       id, locale: ['en_US'], title: 'Snow report', category: ['雪の知識'],
       eyecatch: { url: 'https://example.com/snow.jpg', width: 800, height: 600 },
@@ -71,6 +76,10 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
   assert.match(en, /href="#section-1"/);
   assert.match(en, /src="https:\/\/example.com\/snow.jpg"/);
   assert.match(en, /<p>Fresh powder<\/p>/);
+  const images = await preview('id=images&draftKey=test-draft-secret', 200);
+  assert.match(images, /<source[^>]*type="image\/avif"[^>]*srcset="[^"]*cover\.jpg\?[^"]*fm=avif[^"]* \d+w/);
+  assert.match(images, /<img[^>]*src="[^"]*cover\.jpg\?[^"]*fm=webp[^>]*srcset="[^"]*fm=webp[^"]* \d+w/);
+  assert.match(images, /<img[^>]*src="[^"]*body\.png\?[^"]*fm=webp[^>]*srcset="[^"]*fm=webp[^"]* \d+w/);
   const ja = await preview('id=new&draftKey=test-draft-secret', 200);
   assert.match(ja, /<html lang="ja"/);
   assert.match(ja, /書きかけの記事/);
@@ -80,5 +89,5 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
   assert.match(await preview('id=snow&draftKey=invalid', 502), /読み込めませんでした/);
   const robots = await worker.dispatchFetch('https://example.test/robots.txt');
   assert.match(await robots.text(), /Disallow: \/$/m);
-  assert.deepEqual(requests, ['snow', 'new', 'missing', 'snow']);
+  assert.deepEqual(requests, ['snow', 'images', 'new', 'missing', 'snow']);
 });

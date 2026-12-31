@@ -18,6 +18,17 @@ test('カテゴリーに区切り文字を含んでも URL の階層が変わら
   assert.match(listPath(2, '雪/気温'), /^\/category\/[\w~-]+\/page\/2\/$/);
 });
 
+function checkImagePriority(page, count) {
+  const main = page.match(/<main[\s\S]*?<\/main>/)[0];
+  const images = main.match(/<img\b[^>]*>/g) ?? [];
+  assert.equal(images.length, count);
+  assert.equal(page.match(/<img\b[^>]*\bfetchpriority="high"/g)?.length, 1);
+  assert.match(images[0], /fetchpriority="high"/);
+  assert.match(images[0], /loading="eager"/);
+  for (const image of images.slice(1)) assert.match(image, /loading="lazy"/);
+  return main;
+}
+
 function buildBlog(t, homepage, translations = 0, count = 25) {
   const root = mkdtempSync(join(tmpdir(), 'powdercrawl-pagination-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -47,7 +58,7 @@ function buildBlog(t, homepage, translations = 0, count = 25) {
   const read = path => readFileSync(join(root, 'dist', path), 'utf8');
   const html = path => read(join(path, 'index.html'));
   function checkPage(path, expected) {
-    const main = html(path).match(/<main[\s\S]*?<\/main>/)[0];
+    const main = checkImagePriority(html(path), expected.length);
     const ids = Array.from(main.matchAll(/href="\/posts\/([^/]+)\/"/g), match => match[1]);
     assert.deepEqual(ids, expected.map(post => post.id), path);
     return main;
@@ -66,7 +77,8 @@ test('13番目の記事をおすすめに選ぶと、残り24件を12件ずつ�
   assert.doesNotMatch(second, /class="featured"/);
   assert.match(second, /rel="prev" href="\/"/);
   assert.doesNotMatch(second, /rel="next"/);
-  assert.match(html('/posts/post-13/'), /class="back" href="\/"/);
+  const article = checkImagePriority(html('/posts/post-13/'), 4);
+  assert.match(article, /class="back" href="\/"/);
   assert.match(html('/posts/post-25/'), /class="back" href="\/page\/2\/"/);
 
   const category = checkPage('/category/使い方/', posts.slice(0, 12));

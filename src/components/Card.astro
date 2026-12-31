@@ -3,12 +3,12 @@ import Cover from './Cover.astro';
 import Meta from './Meta.astro';
 import { postPath } from '../lib/posts';
 import type { Post } from '../lib/microcms';
-interface Props { post: Post }
-const { post } = Astro.props;
+interface Props { post: Post; priority?: boolean }
+const { post, priority } = Astro.props;
 ---
 <article data-category={post.category[0]}>
   <a href={postPath(post)} aria-label={post.title}>
-    <Cover post={post} />
+    <Cover post={post} priority={priority} />
     <div><Meta post={post} /></div>
     <h3>{post.title}</h3>
   </a>

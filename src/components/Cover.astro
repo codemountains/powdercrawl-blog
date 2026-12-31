@@ -1,36 +1,31 @@
 ---
 import { Image } from 'astro:assets';
 import type { DraftPost } from '../lib/microcms';
+import { imageSizes, imageSources, imageWidths, type CoverKind } from '../lib/images';
 
-interface Props { post: Pick<DraftPost, 'eyecatch' | 'alt'>; kind?: 'feature' | 'article' | 'card' }
-const { post, kind = 'card' } = Astro.props;
+interface Props { post: Pick<DraftPost, 'eyecatch' | 'alt'>; kind?: CoverKind; priority?: boolean }
+const { post, kind = 'card', priority = kind !== 'card' } = Astro.props;
 if (!post.eyecatch) return null;
 const { url, width, height } = post.eyecatch;
 const images = import.meta.glob<{ default: ImageMetadata }>('../assets/*.webp');
 const local = url.startsWith('/images/') ? (await images['../assets/' + url.slice(8)]()).default : null;
-const sizes = kind === 'article' ? '(min-width: 800px) 752px, 100vw'
-  : kind === 'feature' ? '(min-width: 1170px) 604px, (min-width: 800px) 51vw, 100vw'
-  : '(min-width: 1170px) 352px, (min-width: 900px) 31vw, (min-width: 600px) 47vw, 100vw';
+const { src, srcset, avifSrcset } = imageSources(url, width, kind);
+const sizes = imageSizes(kind, !priority);
 const attrs = {
   alt: kind === 'article' ? post.alt ?? '' : '',
-  sizes,
-  loading: kind === 'card' ? 'lazy' : 'eager',
-  fetchpriority: kind === 'card' ? 'auto' : 'high',
+  loading: priority ? 'eager' : 'lazy',
+  fetchpriority: priority ? 'high' : 'auto',
+  decoding: 'async',
 } as const;
-const widths = [400, 640, 800, 1200, 1536].filter(w => w <= width);
-function imageUrl(w: number) {
-  const media = new URL(url);
-  media.searchParams.set('w', String(w));
-  media.searchParams.set('fm', 'webp');
-  return media.href;
-}
 ---
 <div class:list={['cover', kind]}>
   {local ? (
-    <Image src={local} widths={widths} quality={82} {...attrs} />
+    <Image src={local} widths={imageWidths(width, kind)} sizes={sizes} quality={82} {...attrs} />
   ) : (
-    <img src={url} width={width} height={height} {...attrs}
-      srcset={widths.map(w => `${imageUrl(w)} ${w}w`).join(', ') || undefined} />
+    <picture>
+      {avifSrcset && <source type="image/avif" srcset={avifSrcset} sizes={sizes} />}
+      <img src={src} srcset={srcset} sizes={srcset ? sizes : undefined} width={width} height={height} {...attrs} />
+    </picture>
   )}
 </div>
 <style>
