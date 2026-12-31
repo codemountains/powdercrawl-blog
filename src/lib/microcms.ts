@@ -17,14 +17,51 @@ export const articleSchema = z.object({
   content: z.string().min(1),
 });
 
-export type Post = z.infer<typeof articleSchema>;
+const referenceSchema = articleSchema.pick({ id: true });
+export const blogSetSchema = referenceSchema.extend({
+  // 公開終了した参照先は公開 API から取得できない。
+  blog_ja: articleSchema.nullish(),
+  blog_en: articleSchema.nullish(),
+}).refine(set => 'blog_ja' in set || 'blog_en' in set, {
+  message: 'blog-sets の参照フィールドがありません。取得先を確認してください。',
+});
+
+export type BlogSet = z.infer<typeof blogSetSchema>;
+export type Lang = 'ja' | 'en';
+export type Post = z.infer<typeof articleSchema> & { setId: string; lang: Lang };
+
+const englishCategories = new Map([
+  ['使い方', 'Guides'],
+  ['雪の知識', 'Snow science'],
+  ['開発ノート', 'Dev notes'],
+]);
+
+export function postsFromSets(sets: BlogSet[]): Post[] {
+  const posts: Post[] = [];
+  const seen = new Set<string>();
+  for (const set of sets) {
+    // blogs.locale は編集用。公開言語はセット内の参照位置で決める。
+    for (const lang of ['ja', 'en'] as const) {
+      const article = set[`blog_${lang}`];
+      if (!article) continue;
+      if (seen.has(article.id)) throw new Error(`ブログ記事の参照が重複しています: ${article.id}`);
+      seen.add(article.id);
+      const category = article.category[0];
+      posts.push({
+        ...article, setId: set.id, lang,
+        category: [lang === 'en' ? englishCategories.get(category) ?? category : category],
+      });
+    }
+  }
+  return posts.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+}
 
 export const homepageSchema = z.object({
-  featuredPost: articleSchema.pick({ id: true }).nullish(),
+  featuredPost: referenceSchema.nullish(),
 });
 
 const responseSchema = z.object({
-  contents: articleSchema.array(),
+  contents: blogSetSchema.array(),
   totalCount: z.number().int().nonnegative(),
 });
 
@@ -56,12 +93,12 @@ export async function fetchFeaturedPostId(domain: string, apiKey: string, endpoi
 
 export async function fetchPosts(domain: string, apiKey: string, endpoint: string) {
   const client = clientFor(domain, apiKey, endpoint);
-  const posts: Post[] = [];
+  const sets: BlogSet[] = [];
   // ページごとにタイムアウトを設定し、途中で空ページが返った場合も検知する。
   do {
-    const response = await client.getList<Post>({
+    const response = await client.getList<BlogSet>({
       endpoint,
-      queries: { limit: 50, offset: posts.length, orders: '-publishedAt' },
+      queries: { depth: 1, limit: 50, offset: sets.length, orders: '-publishedAt' },
       customRequestInit: { redirect: 'error', signal: AbortSignal.timeout(15_000) },
     }).catch((error: unknown) => {
       if (isMicroCMSRequestError(error) && error.status) {
@@ -70,8 +107,8 @@ export async function fetchPosts(domain: string, apiKey: string, endpoint: strin
       throw error;
     });
     const { contents, totalCount } = responseSchema.parse(response);
-    posts.push(...contents);
-    if (posts.length >= totalCount) return posts;
-    if (!contents.length) throw new Error('microCMS から記事を全件取得できませんでした。');
+    sets.push(...contents);
+    if (sets.length >= totalCount) return postsFromSets(sets);
+    if (!contents.length) throw new Error('microCMS からブログセットを全件取得できませんでした。');
   } while (true);
 }

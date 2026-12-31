@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import samples from '../fixtures/posts.json' with { type: 'json' };
+import samples from '../fixtures/blog-sets.json' with { type: 'json' };
 import { listPath, pageNumbers } from '../src/lib/pagination.ts';
 
 test('ページ番号は先頭、現在地とその前後、末尾を残して省略する', () => {
@@ -18,20 +18,25 @@ test('カテゴリーに区切り文字を含んでも URL の階層が変わら
   assert.match(listPath(2, '雪/気温'), /^\/category\/[\w~-]+\/page\/2\/$/);
 });
 
-function buildBlog(t, homepage) {
+function buildBlog(t, homepage, translations = 0, count = 25) {
   const root = mkdtempSync(join(tmpdir(), 'powdercrawl-pagination-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync('src', join(root, 'src'), { recursive: true });
   cpSync('astro.config.mjs', join(root, 'astro.config.mjs'));
   symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'junction');
-  const posts = Array.from({ length: 25 }, (_, i) => ({
-    ...samples[0],
+  const posts = Array.from({ length: count }, (_, i) => ({
+    ...samples[0].blog_ja,
     id: `post-${i + 1}`,
     category: [i < 13 ? '使い方' : '雪の知識'],
     publishedAt: new Date(Date.UTC(2026, 11, 31 - i)).toISOString(),
   }));
+  const sets = posts.map((post, i) => ({
+    id: post.id,
+    blog_ja: { ...post, id: `ja-${post.id}` },
+    blog_en: i < translations ? { ...post, id: `en-${post.id}`, title: `English ${post.id}`, content: '<p>Powder</p>' } : null,
+  }));
   mkdirSync(join(root, 'fixtures'));
-  writeFileSync(join(root, 'fixtures/posts.json'), JSON.stringify(posts));
+  writeFileSync(join(root, 'fixtures/blog-sets.json'), JSON.stringify(sets));
   writeFileSync(join(root, 'fixtures/homepage.json'), JSON.stringify(homepage));
   execFileSync(process.execPath, [resolve('node_modules/astro/bin/astro.mjs'), 'build', '--silent'], {
     cwd: root,
@@ -47,7 +52,8 @@ function buildBlog(t, homepage) {
     assert.deepEqual(ids, expected.map(post => post.id), path);
     return main;
   }
-  return { posts, read, html, checkPage };
+  const exists = path => existsSync(join(root, 'dist', path));
+  return { posts, read, html, checkPage, exists };
 }
 
 test('13番目の記事をおすすめに選ぶと、残り24件を12件ずつ表示する', t => {
@@ -87,3 +93,41 @@ for (const [label, homepage] of [
     assert.match(html('/posts/post-25/'), /class="back" href="\/page\/3\/"/);
   });
 }
+
+test('セットIDで日英の記事とおすすめを対応付け、一覧・検索・RSSを言語ごとに生成する', t => {
+  const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14);
+  const home = html('/en/');
+  assert.ok(read('_redirects').includes('/posts/ja-post-2/ /posts/post-2/ 301'));
+  assert.doesNotMatch(read('_redirects'), /en-post-/);
+  assert.match(home, /<html lang="en"/);
+  assert.match(home, /class="featured" href="\/en\/posts\/post-2\/"/);
+  assert.match(home, /rel="next" href="\/en\/page\/2\/"/);
+  assert.match(home, /href="\/en\/category\/guides\/"/);
+  assert.match(html('/en/category/guides/page/2/'), /English post-13/);
+  assert.match(html('/en/posts/post-14/'), /class="back" href="\/en\/page\/2\/"/);
+  assert.match(html('/en/posts/post-2/'), /hreflang="ja" href="https:\/\/blog.powdercrawl.com\/posts\/post-2\/"/);
+  assert.match(html('/posts/post-2/'), /hreflang="en" href="https:\/\/blog.powdercrawl.com\/en\/posts\/post-2\/"/);
+  assert.doesNotMatch(html('/posts/post-15/'), /hreflang|English post-/);
+  assert.ok(!exists('/en/posts/post-15/'));
+  assert.doesNotMatch(read('rss.xml'), /English post-/);
+  assert.match(read('en/rss.xml'), /<language>en<\/language>/);
+  assert.equal(read('en/rss.xml').match(/<item>/g).length, 14);
+  assert.match(read('en/rss.xml'), /\/en\/posts\/post-2\/<\/link>/);
+  const { languages } = JSON.parse(read('pagefind/pagefind-entry.json'));
+  assert.equal(languages.ja.page_count, 25);
+  assert.equal(languages.en.page_count, 14);
+});
+
+test('おすすめセットが未翻訳なら英語版は通常の一覧だけを出す', t => {
+  const { html } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 1, 2);
+  assert.match(html('/'), /class="featured"/);
+  assert.doesNotMatch(html('/en/'), /class="featured"|post-2/);
+  assert.match(html('/en/'), /English post-1/);
+});
+
+test('日本語のおすすめ1件のみならトップを生成し英語版を作らない', t => {
+  const { html, exists } = buildBlog(t, { featuredPost: { id: 'post-1' } }, 0, 1);
+  assert.match(html('/'), /class="featured"/);
+  assert.doesNotMatch(html('/'), /hreflang|準備中/);
+  assert.ok(!exists('/en/'));
+});

@@ -46,7 +46,7 @@ jobs:
         env:
           MICROCMS_SERVICE_DOMAIN: ${{ secrets.MICROCMS_SERVICE_DOMAIN }}
           MICROCMS_API_KEY: ${{ secrets.MICROCMS_API_KEY }}
-          MICROCMS_ENDPOINT: ${{ vars.MICROCMS_ENDPOINT }}
+          MICROCMS_BLOG_SETS_ENDPOINT: ${{ vars.MICROCMS_BLOG_SETS_ENDPOINT }}
           MICROCMS_HOMEPAGE_ENDPOINT: ${{ vars.MICROCMS_HOMEPAGE_ENDPOINT }}
         run: |
           # 接続情報が空だとサンプル記事が生成されるため、本番ではビルドを止める。

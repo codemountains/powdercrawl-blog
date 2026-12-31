@@ -1,6 +1,17 @@
 {
   "apiFields": [
     {
+      "fieldId": "locale",
+      "name": "言語コード",
+      "kind": "select",
+      "required": false,
+      "multipleSelect": false,
+      "selectItems": [
+        { "id": "SKaHbvRuIY", "value": "ja_JP" },
+        { "id": "9rC7bCBQtQ", "value": "en_US" }
+      ]
+    },
+    {
       "fieldId": "title",
       "name": "記事タイトル",
       "kind": "text",

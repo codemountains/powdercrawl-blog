@@ -1,16 +1,16 @@
-import { articleSchema, fetchFeaturedPostId, fetchPosts, homepageSchema, type Post } from './microcms';
+import { blogSetSchema, fetchFeaturedPostId, fetchPosts, homepageSchema, postsFromSets, type Lang, type Post } from './microcms';
 
 const domain = import.meta.env.MICROCMS_SERVICE_DOMAIN?.trim();
 const apiKey = import.meta.env.MICROCMS_API_KEY?.trim();
-const endpoint = import.meta.env.MICROCMS_ENDPOINT?.trim() || 'blogs';
+const endpoint = import.meta.env.MICROCMS_BLOG_SETS_ENDPOINT?.trim() || 'blog-sets';
 const homepageEndpoint = import.meta.env.MICROCMS_HOMEPAGE_ENDPOINT?.trim() || 'homepage';
 export const sampleMode = !domain && !apiKey;
 
 async function loadPosts() {
   if (sampleMode) {
     console.warn('microCMS 未設定のため、サンプル記事でプレビューします (noindex)。');
-    const { default: posts } = await import('../../fixtures/posts.json');
-    return articleSchema.array().parse(posts);
+    const { default: sets } = await import('../../fixtures/blog-sets.json');
+    return postsFromSets(blogSetSchema.array().parse(sets));
   }
   return fetchPosts(domain ?? '', apiKey ?? '', endpoint);
 }
@@ -33,16 +33,24 @@ function snapshot<T>(load: () => Promise<T>) {
 }
 
 export const getPosts = snapshot(loadPosts);
-export const getPostListing = snapshot(async () => {
-  const [posts, featuredId] = await Promise.all([getPosts(), loadFeaturedPostId()]);
-  const featured = posts.find(post => post.id === featuredId);
-  const cards = featured ? posts.filter(post => post.id !== featured.id) : posts;
-  return { posts, featured, cards };
+export const getListings = snapshot(async () => {
+  const [all, featuredId] = await Promise.all([getPosts(), loadFeaturedPostId()]);
+  const languages: Lang[] = all.some(post => post.lang === 'en') ? ['ja', 'en'] : ['ja'];
+  return languages.map(lang => {
+    const posts = all.filter(post => post.lang === lang);
+    const featured = posts.find(post => post.setId === featuredId);
+    const cards = featured ? posts.filter(post => post !== featured) : posts;
+    return { lang, posts, featured, cards };
+  });
 });
 
 export const title = 'Powdercrawl Blog';
-export const description = 'スキーやスノーボードで次に滑る場所を探す人へ。雪のデータの読み方、Powdercrawl の使い方や開発の裏側をお届けします。';
-export const postPath = (post: Post) => `/posts/${post.id}/`;
+export const description = {
+  ja: 'スキーやスノーボードで次に滑る場所を探す人へ。雪のデータの読み方、Powdercrawl の使い方や開発の裏側をお届けします。',
+  en: 'Learn how to read snow data and use Powdercrawl to plan your next ski or snowboard trip, and see how we build the tools.',
+};
+export const homePath = (lang: Lang) => lang === 'en' ? '/en/' : '/';
+export const postPath = (post: Post) => `${homePath(post.lang)}posts/${post.setId}/`;
 
 const dateFormat = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Tokyo',

@@ -1,17 +1,20 @@
+import type { Lang } from './microcms';
+
 export const PAGE_SIZE = 12;
 
 // microCMS のカテゴリー名を常に URL の 1 セグメントに収める。
-function categorySlug(name: string) {
+function categorySlug(name: string, lang: Lang) {
+  if (lang === 'en' && /^[A-Za-z ]+$/.test(name)) return name.toLowerCase().replaceAll(' ', '-');
   return /^[\p{L}\p{M}\p{N}_-]+$/u.test(name) ? name : `~${Buffer.from(name).toString('base64url')}`;
 }
 
-export function listSlug(page: number, category?: string) {
-  const base = category ? `category/${categorySlug(category)}` : '';
-  return [base, page > 1 && `page/${page}`].filter(Boolean).join('/');
+export function listSlug(page: number, category?: string, lang: Lang = 'ja') {
+  const base = category ? `category/${categorySlug(category, lang)}` : '';
+  return [lang === 'en' && 'en', base, page > 1 && `page/${page}`].filter(Boolean).join('/');
 }
 
-export function listPath(page: number, category?: string) {
-  const slug = listSlug(page, category);
+export function listPath(page: number, category?: string, lang: Lang = 'ja') {
+  const slug = listSlug(page, category, lang);
   return slug ? `/${slug}/` : '/';
 }
 
