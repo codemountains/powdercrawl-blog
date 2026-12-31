@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Search from '../components/Search.astro';
+import { socialImage } from '../lib/images';
 import { title, description, homePath, postPath, sampleMode } from '../lib/posts';
 import type { Lang, Post } from '../lib/microcms';
 
@@ -17,7 +18,7 @@ const heading = post?.title ?? pageTitle;
 const fullTitle = heading ? `${heading} | ${title}` : title;
 const summary = post?.description ?? description[lang];
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const cover = post && !sampleMode ? post.eyecatch : undefined;
+const cover = post && !sampleMode ? socialImage(post.eyecatch) : undefined;
 const image = new URL(cover?.url ?? '/powdercrawl-blog-og.png', Astro.site);
 const imageAlt = cover
   ? post?.alt?.trim()

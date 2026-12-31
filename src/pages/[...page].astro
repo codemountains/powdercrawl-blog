@@ -76,7 +76,7 @@ const featuredTitle = en ? 'Featured' : 'おすすめ記事';
         )}
       </div>
       <div class="grid">
-        {data.map(post => <Card post={post} />)}
+        {data.map((post, index) => <Card post={post} priority={!featured && index === 0} />)}
       </div>
       {lastPage > 1 && <Pagination lang={lang} current={currentPage} last={lastPage} category={category} />}
     </section>

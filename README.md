@@ -73,6 +73,12 @@ npm run dev
 | `alt` | 画像の代替テキスト。装飾用なら空欄 |
 | `content` | リッチエディタの本文。見出し2が2つ以上あると目次を生成 |
 
+### 画像の配信
+
+[`images.microcms-assets.io` の画像 API](https://document.microcms.io/image-api/introduction) を使い、[配信用の URL](src/lib/images.ts) を生成します。microCMS 上の原本はそのままです。アイキャッチは AVIF と WebP、本文は WebP で配信し、ブラウザーが表示幅と画面の解像度に合わせて画像を選びます。SNS 共有用は縦横比を保った幅 1200px 以下の JPEG です。
+
+リッチエディタで指定した幅は配信サイズの上限になります。高さや切り抜きの指定がある画像は形式と品質だけを変換します。SVG、GIF、外部ドメインの画像は元の URL を使用します。
+
 ### トップページのおすすめ記事
 
 microCMS の「トップページ」から「おすすめ記事」(`featuredPost`) を開き、公開済みのブログセットを1件選んで設定を公開します。[コンテンツ参照](https://document.microcms.io/manual/relation)で選んだセットの ID を `getObject()` で取得し、各言語の公開記事と照合します。
