@@ -1,20 +1,31 @@
 ---
-import { ArrowLeft, ArrowRight, ArrowUpRight, Link, Moon, Rss, Search, Sun, X } from '@lucide/astro';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Icon, Link, Rss, Search, X, type AstroComponent, type LucideIconNode } from '@lucide/astro';
 
 const icons = {
   search: Search,
-  moon: Moon,
-  sun: Sun,
   external: ArrowUpRight,
   arrow: ArrowRight,
   back: ArrowLeft,
   close: X,
   rss: Rss,
   link: Link,
-};
+  // Powdercrawl 本体の言語切り替えと表示モードのアイコン。
+  languages: [['path', { d: 'M2 5h12M8 2v3m4 0c-1 6-5 10-10 12M5 8c1 3 3 5 6 7m0 6 5-12h1l5 12m-9-4h7' }]],
+  sun: [
+    ['circle', { cx: 12, cy: 12, r: 4 }],
+    ['path', { d: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5' }],
+  ],
+  moon: [['path', { d: 'M20.8 13.9A9 9 0 0 1 10.1 3.2a9 9 0 1 0 10.7 10.7Z' }]],
+  monitor: [
+    ['rect', { x: 2, y: 3, width: 20, height: 14, rx: 2 }],
+    ['path', { d: 'M12 17v4m-4 0h8' }],
+  ],
+} satisfies Record<string, AstroComponent | LucideIconNode[]>;
 
 interface Props { name: keyof typeof icons; size?: number }
 const { name, size = 20 } = Astro.props;
-const LucideIcon = icons[name];
+const SymbolIcon = icons[name];
 ---
-<LucideIcon aria-hidden="true" size={size} stroke-width={1.8} />
+{Array.isArray(SymbolIcon)
+  ? <Icon iconNode={SymbolIcon} aria-hidden="true" size={size} stroke-width={1.65} />
+  : <SymbolIcon aria-hidden="true" size={size} stroke-width={1.8} />}

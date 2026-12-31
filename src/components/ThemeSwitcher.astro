@@ -1,0 +1,73 @@
+---
+import Icon from './Icon.astro';
+import type { Lang } from '../lib/microcms';
+
+interface Props { lang: Lang }
+const en = Astro.props.lang === 'en';
+const modes = [
+  { value: 'light', icon: 'sun', label: en ? 'Light mode' : 'ライトモード' },
+  { value: 'dark', icon: 'moon', label: en ? 'Dark mode' : 'ダークモード' },
+  { value: 'system', icon: 'monitor', label: en ? 'Use system setting' : 'システム設定に従う' },
+] as const;
+---
+<div class="site-theme" role="group" aria-label={en ? 'Appearance' : '表示モード'} hidden>
+  {modes.map(({ value, icon, label }) => (
+    <button type="button" value={value} title={label} aria-label={label}>
+      <Icon name={icon} size={16} />
+    </button>
+  ))}
+</div>
+<script>
+  const root = document.documentElement;
+  const group = document.querySelector<HTMLElement>('.site-theme')!;
+  const buttons = group.querySelectorAll('button');
+  const storageKey = 'powdercrawl-theme';
+
+  function applyTheme(theme: string | null | undefined) {
+    if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === (root.dataset.theme ?? 'system')));
+    }
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      applyTheme(button.value);
+      try {
+        if (button.value === 'system') localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, button.value);
+      } catch {}
+    });
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) applyTheme(event.newValue);
+  });
+  applyTheme(root.dataset.theme);
+  group.hidden = false;
+</script>
+<style>
+  .site-theme {
+    --hover: light-dark(#00000008, #ffffff0d);
+    display: flex;
+    padding: 2px;
+    border-radius: .5rem;
+    border: 1px solid var(--line);
+    background: var(--hover);
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid transparent;
+    border-radius: .375rem;
+  }
+  button:hover { background: var(--hover); color: var(--ink); }
+  button[aria-pressed="true"] {
+    border-color: light-dark(#d6e6ec, #42535f);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px #0000000d;
+  }
+</style>
