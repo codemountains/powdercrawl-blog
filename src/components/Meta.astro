@@ -1,12 +1,13 @@
 ---
-import type { DraftPost } from '../lib/microcms';
+import type { DraftPost, Post } from '../lib/microcms';
 import { formatDate } from '../lib/posts';
-interface Props { post: Pick<DraftPost, 'category' | 'publishedAt'> }
+interface Props { post: Post | DraftPost }
 const { post } = Astro.props;
-if (!post.category && !post.publishedAt) return null;
+const category = 'category' in post ? post.category[0] : undefined;
+if (!category && !post.publishedAt) return null;
 ---
 <div class="meta">
-  {post.category && <span>{post.category[0]}</span>}
+  {category && <span>{category}</span>}
   {post.publishedAt && <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>}
 </div>
 <style>

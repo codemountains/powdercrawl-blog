@@ -7,7 +7,6 @@ export const articleSchema = z.object({
   revisedAt: z.iso.datetime({ offset: true }).optional(),
   title: z.string().trim().min(1),
   description: z.string().trim().min(1),
-  category: z.tuple([z.string().trim().min(1)]),
   eyecatch: z.object({
     url: z.union([z.url({ protocol: /^https$/ }), z.string().regex(/^\/images\/[\w-]+\.webp$/)]),
     width: z.number().positive(),
@@ -17,8 +16,20 @@ export const articleSchema = z.object({
   content: z.string().min(1),
 });
 
+const englishCategories = new Map([
+  ['アップデート情報', 'Updates'],
+  ['活用方法', 'Guides'],
+  ['開発ノート', 'Dev notes'],
+  ['スキーレポート', 'Ski reports'],
+] as const);
+export const categoryLabels = {
+  ja: [...englishCategories.keys()],
+  en: [...englishCategories.values()],
+};
+
 const referenceSchema = articleSchema.pick({ id: true });
 export const blogSetSchema = referenceSchema.extend({
+  category: z.tuple([z.enum(categoryLabels.ja)]),
   // 公開終了した参照先は公開 API から取得できない。
   blog_ja: articleSchema.nullish(),
   blog_en: articleSchema.nullish(),
@@ -28,22 +39,17 @@ export const blogSetSchema = referenceSchema.extend({
 
 export type BlogSet = z.infer<typeof blogSetSchema>;
 export type Lang = 'ja' | 'en';
-export type Post = z.infer<typeof articleSchema> & { setId: string; lang: Lang };
-
-const englishCategories = new Map([
-  ['使い方', 'Guides'],
-  ['雪の知識', 'Snow science'],
-  ['開発ノート', 'Dev notes'],
-]);
-
-function localizedCategory([name]: Post['category'], lang: Lang): Post['category'] {
-  return [lang === 'en' ? englishCategories.get(name) ?? name : name];
-}
+export type Post = z.infer<typeof articleSchema> & {
+  setId: string;
+  lang: Lang;
+  category: [(typeof categoryLabels)[Lang][number]];
+};
 
 export function postsFromSets(sets: BlogSet[]): Post[] {
   const posts: Post[] = [];
   const seen = new Set<string>();
   for (const set of sets) {
+    const [category] = set.category;
     // blogs.locale は編集用。公開言語はセット内の参照位置で決める。
     for (const lang of ['ja', 'en'] as const) {
       const article = set[`blog_${lang}`];
@@ -52,7 +58,7 @@ export function postsFromSets(sets: BlogSet[]): Post[] {
       seen.add(article.id);
       posts.push({
         ...article, setId: set.id, lang,
-        category: localizedCategory(article.category, lang),
+        category: [lang === 'en' ? englishCategories.get(category)! : category],
       });
     }
   }
@@ -81,18 +87,16 @@ const draftSchema = referenceSchema.extend({
   publishedAt: articleSchema.shape.publishedAt.nullish(),
   title: z.string().trim().nullish(),
   description: z.string().trim().nullish(),
-  category: articleSchema.shape.category.or(z.tuple([])).nullish(),
   eyecatch: articleSchema.shape.eyecatch.nullish(),
   alt: articleSchema.shape.alt,
   content: z.string().nullish(),
-}).transform(({ locale, category, title, description, content, ...article }) => {
+}).transform(({ locale, title, description, content, ...article }) => {
   const lang: Lang = locale?.[0] === 'en_US' ? 'en' : 'ja';
   return {
     ...article, lang,
     title: title ?? '',
     description: description ?? '',
     content: content ?? '',
-    category: category?.length ? localizedCategory(category, lang) : undefined,
   };
 });
 export type DraftPost = z.infer<typeof draftSchema>;

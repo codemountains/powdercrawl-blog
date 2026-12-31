@@ -1,6 +1,19 @@
 {
   "apiFields": [
     {
+      "fieldId": "category",
+      "name": "カテゴリー",
+      "kind": "select",
+      "required": true,
+      "multipleSelect": false,
+      "selectItems": [
+        { "id": "1Eu8N17StU", "value": "アップデート情報" },
+        { "id": "z_dhoLqrNz", "value": "活用方法" },
+        { "id": "UpjjLpvALc", "value": "開発ノート" },
+        { "id": "1Nlew38pSu", "value": "スキーレポート" }
+      ]
+    },
+    {
       "fieldId": "blog_ja",
       "name": "日本語版コンテンツ",
       "kind": "relation",

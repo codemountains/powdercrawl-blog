@@ -1,13 +1,13 @@
 [
   {
     "id": "find-powder",
+    "category": [
+      "活用方法"
+    ],
     "blog_ja": {
       "id": "find-powder-ja",
       "title": "明日、どこで滑る？ パウダーを探す3ステップ",
       "description": "一晩でどこに、どれくらい雪が降るのか。降雪量ランキングと周辺の観測データ、明け方の予報を使って、次に滑る場所を絞り込む方法を紹介します。",
-      "category": [
-        "使い方"
-      ],
       "publishedAt": "2026-12-30T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/find-powder.webp",
@@ -21,9 +21,6 @@
       "id": "find-powder-en",
       "title": "Where to ski tomorrow? Three steps to finding powder",
       "description": "Use snowfall rankings, nearby weather stations and the early morning forecast to work out where fresh snow is most likely to fall overnight.",
-      "category": [
-        "使い方"
-      ],
       "publishedAt": "2026-12-30T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/find-powder.webp",
@@ -36,13 +33,13 @@
   },
   {
     "id": "snowfall-and-depth",
+    "category": [
+      "活用方法"
+    ],
     "blog_ja": {
       "id": "snowfall-and-depth-ja",
       "title": "20 cm 降っても、積雪が 20 cm 増えないのはなぜ？",
       "description": "朝の積雪深が昨日より 12 cm 増えて、24時間降雪量は 20 cm。ふたつの数字に差が出る理由と、新雪を探すときに見る欄を解説します。",
-      "category": [
-        "雪の知識"
-      ],
       "publishedAt": "2026-12-26T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/snowfall-and-depth.webp",
@@ -56,9 +53,6 @@
       "id": "snowfall-and-depth-en",
       "title": "Why can 20 cm of snowfall add just 12 cm to the snow depth?",
       "description": "The station reports 20 cm of snow in 24 hours, yet the snow is only 12 cm deeper than yesterday morning. Here’s how to read both figures when you’re looking for fresh snow.",
-      "category": [
-        "雪の知識"
-      ],
       "publishedAt": "2026-12-26T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/snowfall-and-depth.webp",
@@ -71,13 +65,13 @@
   },
   {
     "id": "hakuba",
+    "category": [
+      "スキーレポート"
+    ],
     "blog_ja": {
       "id": "hakuba-ja",
       "title": "白馬八方尾根の雪を、上部と山麓から調べる",
       "description": "スキー場の名前で雪を探すと、どこの観測値が出てくるのでしょう。白馬八方尾根を例に、起点を切り替えながら、観測所までの距離と標高を確かめます。",
-      "category": [
-        "使い方"
-      ],
       "publishedAt": "2026-12-22T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/hakuba.webp",
@@ -91,9 +85,6 @@
       "id": "hakuba-en",
       "title": "Checking snow near Hakuba Happo-One from the upper slopes and the base",
       "description": "Where was that snow actually measured? Switch between the upper slopes and the base at Hakuba Happo-One to check how far away each weather station is and how high it sits.",
-      "category": [
-        "使い方"
-      ],
       "publishedAt": "2026-12-22T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/hakuba.webp",
@@ -106,13 +97,13 @@
   },
   {
     "id": "snow-cover",
+    "category": [
+      "アップデート情報"
+    ],
     "blog_ja": {
       "id": "snow-cover-ja",
       "title": "衛星積雪域マップで、雪を白と青に分ける理由",
       "description": "衛星の地図に並ぶ白と青。どちらも雪がある場所ですが、観測した日が違います。地図の色を決める処理と、地点ごとに観測日を調べる仕組みを紹介します。",
-      "category": [
-        "開発ノート"
-      ],
       "publishedAt": "2026-12-18T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/snow-cover.webp",
@@ -126,13 +117,13 @@
   },
   {
     "id": "upper-air",
+    "category": [
+      "活用方法"
+    ],
     "blog_ja": {
       "id": "upper-air-ja",
       "title": "気球で測る、上空の気温と風の読み方",
       "description": "札幌の上空は昨夜からどれだけ冷えた？ 気球が測った気温と風を、気圧面や観測時刻に注目して読み、ゲレンデの情報と使い分ける方法を紹介します。",
-      "category": [
-        "雪の知識"
-      ],
       "publishedAt": "2026-12-14T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/upper-air.webp",
@@ -146,13 +137,13 @@
   },
   {
     "id": "asking-ai",
+    "category": [
+      "活用方法"
+    ],
     "blog_ja": {
       "id": "asking-ai-ja",
       "title": "一晩で何センチ降った？ AIに雪の量を聞くコツ",
       "description": "昨夜のうちに降った雪と、明け方に降った雪。白馬と小谷を例に、時間を区切って降雪量を比べる質問と、AIの回答で確かめたい点を紹介します。",
-      "category": [
-        "使い方"
-      ],
       "publishedAt": "2026-12-10T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/asking-ai.webp",
@@ -166,13 +157,13 @@
   },
   {
     "id": "rankings",
+    "category": [
+      "開発ノート"
+    ],
     "blog_ja": {
       "id": "rankings-ja",
       "title": "降雪量ランキングに同じ順位が並ぶとき",
       "description": "同じ量の雪が降った観測所がいくつもあるとき、順位や表示件数はどう決まるのでしょう。集計の仕組みを、架空の4地点の数字を使ってたどります。",
-      "category": [
-        "開発ノート"
-      ],
       "publishedAt": "2026-12-06T00:00:00.000Z",
       "eyecatch": {
         "url": "/images/rankings.webp",
