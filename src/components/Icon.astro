@@ -1,0 +1,20 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight, Link, Moon, Rss, Search, Sun, X } from '@lucide/astro';
+
+const icons = {
+  search: Search,
+  moon: Moon,
+  sun: Sun,
+  external: ArrowUpRight,
+  arrow: ArrowRight,
+  back: ArrowLeft,
+  close: X,
+  rss: Rss,
+  link: Link,
+};
+
+interface Props { name: keyof typeof icons; size?: number }
+const { name, size = 20 } = Astro.props;
+const LucideIcon = icons[name];
+---
+<LucideIcon aria-hidden="true" size={size} stroke-width={1.8} />

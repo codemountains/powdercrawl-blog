@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import type { Post } from '../lib/microcms';
+
+interface Props { post: Post; kind?: 'feature' | 'article' | 'card' }
+const { post, kind = 'card' } = Astro.props;
+const { url, width, height } = post.eyecatch;
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/*.webp');
+const local = url.startsWith('/images/') ? (await images['../assets/' + url.slice(8)]()).default : null;
+const sizes = kind === 'article' ? '(min-width: 800px) 752px, 100vw'
+  : kind === 'feature' ? '(min-width: 1170px) 604px, (min-width: 800px) 51vw, 100vw'
+  : '(min-width: 1170px) 352px, (min-width: 900px) 31vw, (min-width: 600px) 47vw, 100vw';
+const attrs = {
+  alt: kind === 'article' ? post.alt ?? '' : '',
+  sizes,
+  loading: kind === 'card' ? 'lazy' : 'eager',
+  fetchpriority: kind === 'card' ? 'auto' : 'high',
+} as const;
+const widths = [400, 640, 800, 1200, 1536].filter(w => w <= width);
+function imageUrl(w: number) {
+  const media = new URL(url);
+  media.searchParams.set('w', String(w));
+  media.searchParams.set('fm', 'webp');
+  return media.href;
+}
+---
+<div class:list={['cover', kind]}>
+  {local ? (
+    <Image src={local} widths={widths} quality={82} {...attrs} />
+  ) : (
+    <img src={url} width={width} height={height} {...attrs}
+      srcset={widths.map(w => `${imageUrl(w)} ${w}w`).join(', ') || undefined} />
+  )}
+</div>
+<style>
+  .cover { background: var(--ice); border-radius: 12px; overflow: hidden; }
+  .cover img { width: 100%; height: auto; aspect-ratio: 1.65; object-fit: cover; object-position: 50% 0; }
+  .feature { border-radius: 16px; }
+  .card img { aspect-ratio: 1.75; object-position: center; }
+  .article img { aspect-ratio: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(a) .cover img { transition: transform .35s; }
+    :global(a:hover) .cover img { transform: scale(1.025); }
+  }
+</style>

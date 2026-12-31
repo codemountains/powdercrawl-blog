@@ -1,0 +1,14 @@
+---
+import type { Post } from '../lib/microcms';
+import { formatDate } from '../lib/posts';
+interface Props { post: Post }
+const { post } = Astro.props;
+---
+<div class="meta">
+  <span>{post.category[0]}</span>
+  <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+</div>
+<style>
+  .meta { display: flex; gap: .9rem; align-items: center; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  span { color: var(--accent); background: var(--tint); border-radius: .36rem; font-size: .8125rem; padding: .22rem .6rem; font-weight: 600; }
+</style>

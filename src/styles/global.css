@@ -1,0 +1,56 @@
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#262626, #e5edf2);
+  --deep: light-dark(#0b3a4a, #deeff5);
+  --accent: light-dark(#096d86, #79cce7);
+  --muted: light-dark(#606b72, #a6b5bf);
+  --secondary: light-dark(#48565e, #c1cdd3);
+  --paper: light-dark(#fff, #10171d);
+  --surface: light-dark(#fff, #172129);
+  --line: light-dark(#e0e6e8, #2b3943);
+  --ice: light-dark(#f3f9fb, #182b35);
+  --tint: light-dark(#e8f5f8, #193440);
+  --frame: min(69.5rem, 100% - clamp(2.5rem, 9vw, 7rem));
+  background: var(--paper);
+  color: var(--ink);
+  font: 100%/1.6 Geist, Arial, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 7.5rem;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body, p, h1, h2, h3, ul, ol, figure { margin: 0; }
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1; padding-block: clamp(2rem, 4.3vw, 3.5rem) 6rem; }
+.frame { width: var(--frame); margin-inline: auto; }
+h1, h2, h3, h4 { color: var(--deep); font-weight: 700; line-height: 1.5; }
+h1, h2, h3, p { line-break: strict; overflow-wrap: anywhere; }
+a { color: inherit; text-decoration: none; text-underline-offset: .22em; }
+a:hover { color: var(--accent); }
+button, input { color: inherit; font: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+[hidden] { display: none !important; }
+.sr-only:not(:focus) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.skip:focus { position: fixed; z-index: 10; top: .5rem; left: .5rem; background: var(--paper); padding: .5rem 1rem; }
+.icon-button { display: grid; place-items: center; width: 2.625rem; height: 2.625rem; border-radius: .5rem; color: var(--deep); }
+.icon-button:hover { background: var(--ice); color: var(--accent); }
+.text-link { display: inline-flex; align-items: center; gap: .65rem; font-size: .9375rem; font-weight: 600; color: var(--accent); }
+.text-link:hover { text-decoration: underline; }
+@media (max-width: 38rem) {
+  main { padding-block: 1.5rem 4rem; }
+  :root { scroll-padding-top: 5.5rem; }
+}
+@media (scripting: none) {
+  .needs-js { display: none !important; }
+}

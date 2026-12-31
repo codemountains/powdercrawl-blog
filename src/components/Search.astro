@@ -1,0 +1,140 @@
+---
+import Icon from './Icon.astro';
+import { getPosts, postPath } from '../lib/posts';
+
+const recent = (await getPosts()).slice(0, 7);
+---
+<button id="search-open" class="icon-button needs-js" aria-label="記事を検索" title="記事を検索" aria-haspopup="dialog" hidden={!recent.length}>
+  <Icon name="search" size={22} />
+</button>
+<dialog id="search-dialog" aria-label="記事を検索">
+  <form method="dialog">
+    <Icon name="search" size={22} />
+    <input type="search" aria-label="検索キーワード" placeholder="キーワードで記事を検索" autofocus />
+    <button type="button" class="icon-button" aria-label="閉じる"><Icon name="close" /></button>
+  </form>
+  <p role="status">新着記事</p>
+  <ul id="recent">
+    {recent.map(post => <li><a href={postPath(post)}><small>{post.category[0]}</small>{post.title}</a></li>)}
+  </ul>
+  <ul id="matches" hidden></ul>
+  <button type="button" id="more" hidden>さらに表示</button>
+</dialog>
+<script>
+  type Match = { data(): Promise<{ url: string; meta: { title: string; category: string } }> };
+  type Pagefind = {
+    debouncedSearch(query: string, options: { sort: { date: 'desc' } }, delay: number): Promise<{ results: Match[] } | null>;
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
+  const input = dialog.querySelector('input')!;
+  const status = dialog.querySelector('p')!;
+  const recent = dialog.querySelector<HTMLUListElement>('#recent')!;
+  const list = dialog.querySelector<HTMLUListElement>('#matches')!;
+  const more = dialog.querySelector<HTMLButtonElement>('#more')!;
+  const script = '/pagefind/pagefind.js';
+  let request = 0;
+  let pending: Promise<void> | undefined;
+  let matches: Match[] = [];
+
+  // Pagefind loads the document fragment on data(), so only request the next batch.
+  async function showMore(id: number) {
+    more.disabled = true;
+    try {
+      const start = list.childElementCount;
+      const batch = await Promise.all(matches.slice(start, start + 10).map(match => match.data()));
+      if (id !== request) return;
+      for (const { url, meta } of batch) {
+        const link = document.createElement('a');
+        const label = document.createElement('small');
+        label.textContent = meta.category;
+        link.href = url;
+        link.append(label, meta.title);
+        const item = document.createElement('li');
+        item.append(link);
+        list.append(item);
+      }
+      more.hidden = list.childElementCount >= matches.length;
+      if (start) list.children[start]?.querySelector('a')?.focus();
+    } catch {
+      if (id === request) status.textContent = '記事を読み込めませんでした。もう一度お試しください。';
+    } finally {
+      if (id === request) more.disabled = false;
+    }
+  }
+
+  async function search() {
+    const id = ++request;
+    const query = input.value.normalize('NFKC').trim();
+    recent.hidden = !!query;
+    list.hidden = !query;
+    list.replaceChildren();
+    more.hidden = true;
+    matches = [];
+    if (!query) {
+      status.textContent = '新着記事';
+      return;
+    }
+
+    status.textContent = '検索中…';
+    try {
+      const pagefind: Pagefind = await import(/* @vite-ignore */ script);
+      if (id !== request) return;
+      const result = await pagefind.debouncedSearch(query, { sort: { date: 'desc' } }, 120);
+      if (!result || id !== request) return;
+      matches = result.results;
+      status.textContent = matches.length
+        ? `${matches.length}件の記事`
+        : '記事が見つかりません。別のキーワードをお試しください。';
+      if (matches.length) await showMore(id);
+    } catch {
+      if (id === request) status.textContent = '検索できませんでした。ページを再読み込みしてお試しください。';
+    }
+  }
+
+  document.querySelector('#search-open')!.addEventListener('click', () => {
+    dialog.showModal();
+    input.focus();
+  });
+  input.addEventListener('input', () => { pending = search(); });
+  more.addEventListener('click', () => showMore(request));
+  dialog.querySelector('form')!.addEventListener('submit', async event => {
+    event.preventDefault();
+    const id = request;
+    await pending;
+    if (id === request && dialog.open) dialog.querySelector<HTMLAnchorElement>('ul:not([hidden]) a')?.click();
+  });
+  dialog.querySelector('form button')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    input.value = '';
+    recent.scrollTop = 0;
+    pending = search();
+  });
+</script>
+<style>
+  :global(body:has(dialog[open])) { overflow: hidden; }
+  dialog {
+    width: min(38rem, 100% - 2rem);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    margin: 12dvh auto auto;
+    color: var(--deep);
+    background: var(--surface);
+    box-shadow: 0 20px 70px #001a2a26;
+  }
+  dialog::backdrop { background: #071d2c66; }
+  form { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem .8rem 1.45rem; border-bottom: 1px solid var(--line); }
+  input { flex: 1; min-width: 0; border: none; outline: none; background: none; padding: .5rem 0; }
+  form:focus-within { border-color: var(--accent); }
+  p { font-size: .85rem; margin: 1.2rem 1.5rem .5rem; color: var(--muted); }
+  #more { display: block; margin: 0 auto .75rem; padding: .5rem 1rem; font-size: .875rem; color: var(--accent); }
+  #more:hover { text-decoration: underline; }
+  ul { padding: 0 .7rem 1rem; list-style: none; max-height: 51dvh; overflow: auto; }
+  ul :global(a) { display: block; padding: .8rem; border-radius: .5rem; font-weight: 600; word-break: auto-phrase; overflow-wrap: anywhere; }
+  ul :global(a:hover), ul :global(a:focus-visible) { background: var(--ice); }
+  ul :global(small) { display: block; margin-bottom: .25rem; font-size: .75rem; color: var(--accent); }
+</style>

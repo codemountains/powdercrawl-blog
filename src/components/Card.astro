@@ -1,0 +1,21 @@
+---
+import Cover from './Cover.astro';
+import Meta from './Meta.astro';
+import { postPath } from '../lib/posts';
+import type { Post } from '../lib/microcms';
+interface Props { post: Post }
+const { post } = Astro.props;
+---
+<article data-category={post.category[0]}>
+  <a href={postPath(post)} aria-label={post.title}>
+    <Cover post={post} />
+    <div><Meta post={post} /></div>
+    <h3>{post.title}</h3>
+  </a>
+</article>
+<style>
+  a { display: block; border-radius: .75rem; }
+  a > div { margin-block: 1rem .6rem; }
+  h3 { font-size: clamp(1.12rem,1.55vw,1.25rem); line-height: 1.6; letter-spacing: .005em; text-wrap: pretty; word-break: auto-phrase; }
+  a:hover h3 { color: var(--accent); }
+</style>

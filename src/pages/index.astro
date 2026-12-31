@@ -1,0 +1,141 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Meta from '../components/Meta.astro';
+import Icon from '../components/Icon.astro';
+import Card from '../components/Card.astro';
+import Cover from '../components/Cover.astro';
+import { getPosts, postPath, title } from '../lib/posts';
+
+const [latest, ...others] = await getPosts();
+const categories = [...new Set(others.map(p => p.category[0]))];
+---
+<Layout>
+  <h1 class="sr-only">{title}</h1>
+  {latest ? (
+    <article>
+      <a class="featured" href={postPath(latest)} aria-label={latest.title}>
+        <Cover post={latest} kind="feature" />
+        <div class="intro">
+          <Meta post={latest} />
+          <h2>{latest.title.split(/(?<=[？！。])\s+/).map(phrase => <span>{phrase}</span>)}</h2>
+          <p>{latest.description}</p>
+          <span class="text-link">記事を読む<Icon name="arrow" size={21} /></span>
+        </div>
+      </a>
+    </article>
+  ) : <div class="empty"><h2>{title}</h2><p>記事はただいま準備中です。</p></div>}
+
+  {others.length > 0 && (
+    <section id="articles" aria-labelledby="list-title">
+      <div class="list-head">
+        <h2 id="list-title">記事一覧</h2>
+        {categories.length > 1 && (
+          <div role="group" class="needs-js filters" aria-label="カテゴリーで絞り込む">
+            <button aria-pressed="true" data-filter="">すべて</button>
+            {categories.map(category => (
+              <button aria-pressed="false" data-filter={category}>{category}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <p class="sr-only" role="status" id="result-count"></p>
+      <div class="grid">
+        {others.map(post => <Card post={post} />)}
+      </div>
+    </section>
+  )}
+</Layout>
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const articles = document.querySelectorAll<HTMLElement>('[data-category]');
+  function apply(category: string) {
+    let total = 0;
+    for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.filter === category));
+    for (const article of articles) {
+      article.hidden = !!category && article.dataset.category !== category;
+      if (!article.hidden) total++;
+    }
+    const status = document.querySelector('#result-count');
+    if (status) status.textContent = `${category || 'すべて'}の記事を${total}件表示`;
+  }
+  function restore() {
+    const category = new URLSearchParams(location.search).get('category');
+    apply(Array.from(filters).find(button => button.dataset.filter === category)?.dataset.filter ?? '');
+  }
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      const category = button.dataset.filter!;
+      const url = new URL(location.href);
+      if (category) url.searchParams.set('category', category);
+      else url.searchParams.delete('category');
+      if (url.href !== location.href) history.pushState({}, '', url);
+      apply(category);
+    });
+  }
+  restore();
+  window.addEventListener('popstate', restore);
+</script>
+<style>
+  .featured {
+    display: grid;
+    grid-template-columns: 54% 1fr;
+    gap: clamp(2rem, 4.2vw, 3.5rem);
+    align-items: center;
+    border-radius: 1rem;
+  }
+  .intro h2 {
+    margin-top: 1rem;
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    line-height: 1.48;
+    letter-spacing: -.025em;
+    text-wrap: pretty;
+  }
+  .intro h2 span { display: block; }
+  .intro p {
+    color: var(--secondary);
+    font-size: 1rem;
+    line-height: 1.95;
+    margin-block: 1rem 1.65rem;
+  }
+  .featured:hover .text-link { text-decoration: underline; }
+  #articles { margin-top: clamp(3rem, 5vw, 4rem); }
+  .list-head, .filters { display: flex; align-items: center; gap: 1rem; }
+  .list-head { justify-content: space-between; border-bottom: 1px solid var(--line); }
+  .list-head h2 { font-size: 1.5rem; padding-bottom: 1rem; }
+  .filters { gap: clamp(1.5rem, 2.7vw, 2.25rem); align-self: stretch; }
+  .filters button { position: relative; height: 100%; padding: .25rem .1rem 1.25rem; font-size: .9375rem; color: var(--muted); font-weight: 500; }
+  .filters button[aria-pressed=true], .filters button:hover { color: var(--accent); }
+  .filters button[aria-pressed=true] { font-weight: 600; }
+  .filters button[aria-pressed=true]::after {
+    content: ''; position: absolute; inset: auto 0 -1px; background: var(--accent); height: 2px;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.75rem clamp(1.25rem, 2.2vw, 1.875rem);
+    margin-top: 2rem;
+  }
+  .empty { text-align: center; margin: 8rem auto; }
+  .empty p { margin-top: 1rem; }
+  @media (min-width: 50rem) and (max-width: 61.99rem) {
+    .featured { grid-template-columns: 49% 1fr; }
+    .intro p { font-size: .9375rem; margin-block: .75rem 1rem; line-height: 1.8; }
+    .intro h2 { margin-top: .75rem; }
+  }
+  @media (max-width: 56rem) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 49.99rem) {
+    .featured { grid-template-columns: 100%; gap: 1.5rem; }
+    .intro h2 { font-size: clamp(1.5rem, 5vw, 2rem); margin-top: .7rem; }
+    .intro p { margin-block: .8rem 1.2rem; line-height: 1.85; }
+  }
+  @media (max-width: 38rem) {
+    .list-head { flex-direction: column; align-items: start; gap: .8rem; }
+    .list-head h2 { font-size: 1.3rem; padding: 0; }
+    .filters { justify-content: space-between; gap: .2rem .5rem; flex-wrap: wrap; }
+    .filters button { font-size: .875rem; padding-block: .5rem .9rem; height: auto; }
+    .intro p { font-size: .9375rem; }
+    .grid { grid-template-columns: 100%; margin-top: 1.5rem; gap: 2rem; }
+    #articles { margin-top: 2.4rem; }
+  }
+</style>

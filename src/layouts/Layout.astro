@@ -1,0 +1,132 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import Search from '../components/Search.astro';
+import { title, description, sampleMode } from '../lib/posts';
+import type { Post } from '../lib/microcms';
+
+interface Props { post?: Post; pageTitle?: string; notFound?: boolean }
+const { post, pageTitle, notFound } = Astro.props;
+const heading = post?.title ?? pageTitle;
+const fullTitle = heading ? `${heading} | ${title}` : title;
+const summary = post?.description ?? description;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-icon.png', Astro.site);
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={summary} />
+    {(sampleMode || notFound) && <meta name="robots" content="noindex" />}
+    {!notFound && <link rel="canonical" href={canonical} />}
+    <link rel="icon" type="image/svg+xml" href="/powdercrawl-icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" href="/rss.xml" title={title} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:type" content={post ? 'article' : 'website'} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:site_name" content={title} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content={post && !sampleMode ? 'summary_large_image' : 'summary'} />
+    {post && <meta property="article:published_time" content={post.publishedAt} />}
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('powdercrawl-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip sr-only" href="#main">本文へ移動</a>
+    <header class="bar">
+      <div class="frame bar-inner">
+        <a class="brand" href="/" aria-label={title}>
+          <picture>
+            <source media="(prefers-reduced-motion: no-preference)" srcset="/powdercrawl-icon.svg" />
+            <img src="/powdercrawl-icon.png" alt="" width="30" height="30" />
+          </picture>
+          Powdercrawl<span>Blog</span>
+        </a>
+        <nav aria-label="メインナビゲーション">
+          <Search />
+          <button class="icon-button needs-js" id="theme" aria-label="ダークモード">
+            <span class="moon"><Icon name="moon" size={21} /></span>
+            <span class="sun"><Icon name="sun" size={21} /></span>
+          </button>
+          <a href="https://powdercrawl.com/" class="to-main" aria-label="Powdercrawl へ">
+            <span>Powdercrawl へ</span><Icon name="external" size={17} />
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main class="frame" id="main"><slot /></main>
+    <footer>
+      <div class="frame foot">
+        <span>© {new Date().getFullYear()} Powdercrawl</span>
+        <nav aria-label="フッター">
+          <a href="https://powdercrawl.com/docs">Powdercrawl の使い方</a>
+          <a href="https://powdercrawl.com/privacy#contact">お問い合わせ</a>
+          <a href="/rss.xml"><Icon name="rss" size={15} />RSS</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
+<script>
+  const themeButton = document.querySelector<HTMLButtonElement>('#theme')!;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function setIcon() {
+    const dark = (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
+    themeButton.setAttribute('aria-pressed', String(dark));
+    themeButton.title = dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
+  }
+  setIcon();
+  system.addEventListener('change', setIcon);
+  themeButton.addEventListener('click', () => {
+    const theme = themeButton.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('powdercrawl-theme', theme); } catch {}
+    setIcon();
+  });
+</script>
+<style>
+  .bar { position: sticky; top: 0; background: var(--paper); z-index: 5; border-bottom: 1px solid var(--line); }
+  .bar-inner, .foot, nav, nav a, .brand { display: flex; align-items: center; }
+  .bar-inner, .foot { justify-content: space-between; }
+  .bar-inner { min-height: 5rem; }
+  .brand { font-size: 1.375rem; font-weight: 550; line-height: 2rem; gap: .125rem; letter-spacing: -.045em; }
+  .brand span { color: var(--accent); margin-left: .3rem; letter-spacing: -.035em; font-weight: 500; }
+  :global([data-theme='dark']) .brand img { filter: brightness(1.55); }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) .brand img { filter: brightness(1.55); }
+  }
+  nav { gap: .3rem; }
+  nav a { gap: .375rem; font-weight: 500; font-size: .9125rem; }
+  #theme[aria-pressed="true"] .moon, #theme:not([aria-pressed="true"]) .sun { display: none; }
+  .to-main { margin-left: .65rem; padding-left: 1.5rem; border-left: 1px solid var(--line); color: var(--deep); }
+  .to-main:hover { color: var(--accent); }
+  footer { border-top: 1px solid var(--line); padding-block: 2.25rem; color: var(--muted); font-size: .875rem; }
+  .foot, .foot nav { flex-wrap: wrap; gap: 1.5rem; }
+  .foot a { font-size: .875rem; }
+  @media (max-width: 38rem) {
+    .bar-inner { min-height: 4.25rem; }
+    .brand { font-size: 1.22rem; }
+    .brand img { width: 27px; height: 27px; }
+    .bar nav { gap: 0; }
+    .to-main span { display: none; }
+    .to-main { margin-left: .25rem; padding: 0 .25rem 0 .875rem; min-height: 1.5rem; }
+    .foot { flex-direction: column-reverse; align-items: start; }
+    .foot nav { gap: .8rem 1rem; }
+    .foot nav a { font-size: .8125rem; }
+  }
+  @media (max-width: 22rem) {
+    .brand { font-size: 1.075rem; }
+    .to-main { padding-left: .5rem; }
+  }
+</style>

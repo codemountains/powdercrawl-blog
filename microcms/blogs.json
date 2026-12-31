@@ -1,0 +1,70 @@
+{
+  "apiFields": [
+    {
+      "fieldId": "title",
+      "name": "記事タイトル",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "fieldId": "description",
+      "name": "記事の概要",
+      "kind": "textArea",
+      "description": "記事を読むと何が分かるか、短く紹介してください。",
+      "required": true
+    },
+    {
+      "fieldId": "category",
+      "name": "カテゴリー",
+      "kind": "select",
+      "required": true,
+      "multipleSelect": false,
+      "selectItems": [
+        { "id": "pc-howto01", "value": "使い方" },
+        { "id": "pc-snow001", "value": "雪の知識" },
+        { "id": "pc-devlog1", "value": "開発ノート" }
+      ]
+    },
+    {
+      "fieldId": "eyecatch",
+      "name": "アイキャッチ画像",
+      "kind": "media",
+      "description": "横長の画像（横と縦の比率が3:2）を推奨します。",
+      "required": true
+    },
+    {
+      "fieldId": "alt",
+      "name": "アイキャッチ画像の代替テキスト",
+      "kind": "text",
+      "description": "画像が伝える内容を簡潔に説明してください。装飾用の画像なら空欄にします。",
+      "required": false
+    },
+    {
+      "fieldId": "content",
+      "name": "本文",
+      "kind": "richEditorV2",
+      "description": "見出し2（h2）から記事の目次を自動生成します。小見出しには見出し3、見出し4を使ってください。",
+      "required": true,
+      "richEditorV2Options": [
+        "paragraph",
+        "headerTwo",
+        "headerThree",
+        "headerFour",
+        "bold",
+        "italic",
+        "underline",
+        "strike",
+        "code",
+        "blockquote",
+        "codeBlock",
+        "listBullet",
+        "listOrdered",
+        "link",
+        "image",
+        "table",
+        "horizontalRule"
+      ]
+    }
+  ],
+  "customFields": []
+}
