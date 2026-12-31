@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <defs>
+    <linearGradient id="snow" x2="0" y2="1">
+      <stop stop-color="#f3f9fb"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#147d91" stop-opacity=".155"/>
+      <stop offset=".78" stop-color="#147d91" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#147d91" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1536" height="1024" fill="#fff"/>
+
+  <!-- 遠景を薄く重ね、タイトルの中央に稜線を集めない。 -->
+  <path fill="#f3f9fb" opacity=".72" d="M0 581L328 281Q403 212 476 268L945 630L1154 508L1536 742V1024H0Z"/>
+  <path fill="url(#ridge)" d="M0 447L61 396Q108 357 150 397L513 731Q596 805 768 840L1090 1024H0Z"/>
+  <path fill="url(#snow)" d="M0 447L61 396Q108 357 150 397L513 731Q596 805 768 840
+    Q523 840 383 714L224 573Q206 557 179 569L145 584Q119 595 97 572L67 540Q50 522 24 536L0 550Z"/>
+
+  <path fill="url(#ridge)" d="M0 988L792 749Q1020 702 1143 601L1362 365Q1409 318 1459 358L1536 419V1024H0Z"/>
+  <path fill="url(#snow)" d="M792 749Q1020 702 1143 601L1362 365Q1409 318 1459 358L1536 419V526
+    L1469 484Q1447 470 1424 495L1275 644Q1253 665 1229 656L1185 639Q1165 631 1146 650Q1016 746 792 749Z"/>
+  <path fill="#ffffff" d="M0 643Q289 667 465 719T904 760Q1246 744 1536 614V1024H0Z"/>
+  <path fill="url(#ridge)" opacity=".5" d="M0 811Q317 957 771 929T1536 746V1024H0Z"/>
+</svg>
