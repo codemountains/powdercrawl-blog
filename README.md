@@ -53,7 +53,7 @@ microCMS の「トップページ」から「おすすめ記事」(`featuredPost
 
 カテゴリー別の一覧、検索、RSS にはおすすめ記事も含めます。カテゴリー別の一覧は `/category/使い方/`、`/category/使い方/page/2/` のように12件ずつ生成します。日付は日本時間です。
 
-記事やおすすめ設定の変更を配信先に反映するには、同じ環境変数で再ビルドし、生成された `dist/` を再配信します。公開環境の自動更新は未設定です。
+記事やおすすめ設定の変更を microCMS の Webhook で通知すると、[GitHub Actions](.github/workflows/deploy.yml) が公開データを再取得し、Astro が生成した `dist/` を [Cloudflare Workers Static Assets](cloudflare.config.ts) で配信します。`main` への push と手動実行でも同じ処理が走ります。プルリクエストではサンプル記事でビルドと配信設定を検証し、公開は行いません。
 
 ## RSS とサイトマップ
 
