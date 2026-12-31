@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Search from '../components/Search.astro';
+import ThemeSwitcher from '../components/ThemeSwitcher.astro';
 import { socialImage } from '../lib/images';
 import { title, description, homePath, postPath, sampleMode } from '../lib/posts';
 import type { Lang, Post } from '../lib/microcms';
@@ -78,14 +79,10 @@ const imageAlt = cover
         <nav aria-label={en ? 'Main navigation' : 'メインナビゲーション'}>
           {bilingual && (
             <a class="language" lang={other} hreflang={other} href={alternate} aria-label={en ? '日本語' : 'English'}>
-              {en ? 'JA' : 'EN'}
+              <Icon name="languages" size={18} />{en ? 'JA' : 'EN'}
             </a>
           )}
           {!preview && <Search lang={lang} />}
-          <button class="icon-button needs-js" id="theme" aria-label={en ? 'Dark mode' : 'ダークモード'}>
-            <span class="moon"><Icon name="moon" size={21} /></span>
-            <span class="sun"><Icon name="sun" size={21} /></span>
-          </button>
           <a href="https://powdercrawl.com/" class="to-main" aria-label={en ? 'Open Powdercrawl' : 'Powdercrawl'}>
             <span>Powdercrawl</span><Icon name="external" size={17} />
           </a>
@@ -101,30 +98,11 @@ const imageAlt = cover
           <a href="https://powdercrawl.com/privacy#contact">{en ? 'Contact' : 'お問い合わせ'}</a>
           <a href={feed}><Icon name="rss" size={15} />RSS</a>
         </nav>
+        <ThemeSwitcher lang={lang} />
       </div>
     </footer>
   </body>
 </html>
-<script>
-  const en = document.documentElement.lang === 'en';
-  const themeButton = document.querySelector<HTMLButtonElement>('#theme')!;
-  const system = matchMedia('(prefers-color-scheme: dark)');
-  function setIcon() {
-    const dark = (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
-    themeButton.setAttribute('aria-pressed', String(dark));
-    themeButton.title = en
-      ? (dark ? 'Switch to light mode' : 'Switch to dark mode')
-      : dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
-  }
-  setIcon();
-  system.addEventListener('change', setIcon);
-  themeButton.addEventListener('click', () => {
-    const theme = themeButton.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('powdercrawl-theme', theme); } catch {}
-    setIcon();
-  });
-</script>
 <style>
   .bar { position: sticky; top: 0; background: var(--paper); z-index: 5; border-bottom: 1px solid var(--line); }
   .bar-inner, .foot, nav, nav a, .brand { display: flex; align-items: center; }
@@ -139,12 +117,15 @@ const imageAlt = cover
   nav { gap: .3rem; }
   nav a { gap: .375rem; font-weight: 500; font-size: .9125rem; }
   .language { justify-content: center; min-width: 2.5rem; min-height: 2.625rem; font-size: .875rem; font-weight: 600; }
-  #theme[aria-pressed="true"] .moon, #theme:not([aria-pressed="true"]) .sun { display: none; }
   .to-main { margin-left: .65rem; padding-left: 1.5rem; border-left: 1px solid var(--line); color: var(--deep); }
   .to-main:hover { color: var(--accent); }
   footer { border-top: 1px solid var(--line); padding-block: 2.25rem; color: var(--muted); font-size: .875rem; }
   .foot, .foot nav { flex-wrap: wrap; gap: 1.5rem; }
+  .foot nav { margin-left: auto; }
   .foot a { font-size: .875rem; }
+  @media (max-width: 46rem) {
+    .foot nav { order: -1; flex-basis: 100%; }
+  }
   @media (max-width: 38rem) {
     .bar-inner { min-height: 4.25rem; }
     .brand { font-size: 1.22rem; }
@@ -152,15 +133,13 @@ const imageAlt = cover
     .bar nav { gap: 0; }
     .to-main span { display: none; }
     .to-main { margin-left: .25rem; padding: 0 .25rem 0 .875rem; min-height: 1.5rem; }
-    .foot { flex-direction: column-reverse; align-items: start; }
     .foot nav { gap: .8rem 1rem; }
     .foot nav a { font-size: .8125rem; }
   }
   @media (max-width: 24rem) {
     .brand span { display: none; }
-    .bar nav .language, .bar nav :global(.icon-button) { min-width: 2.25rem; width: 2.25rem; }
-
     .brand { font-size: 1.075rem; }
     .to-main { padding-left: .5rem; }
+    .foot nav { column-gap: .625rem; }
   }
 </style>
