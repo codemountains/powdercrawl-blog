@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powdercrawl アイキャッチ"
+  short_description: "microCMS の記事IDから雪山の固定背景と公式ロゴ入りのアイキャッチを作成"
+  default_prompt: "$powdercrawl-eyecatch で、コンテンツID「<記事ID>」のアイキャッチ画像を作成してください。"
