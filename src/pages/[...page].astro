@@ -6,45 +6,56 @@ import Icon from '../components/Icon.astro';
 import Card from '../components/Card.astro';
 import Cover from '../components/Cover.astro';
 import Pagination from '../components/Pagination.astro';
-import type { Post } from '../lib/microcms';
+import type { Lang, Post } from '../lib/microcms';
 import { listPath, listSlug, PAGE_SIZE } from '../lib/pagination';
-import { getPostListing, postPath, title } from '../lib/posts';
+import { getListings, homePath, postPath, title } from '../lib/posts';
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
-  const { posts, featured, cards } = await getPostListing();
-  const groups = Map.groupBy(posts, post => post.category[0]);
-  const categories = [...groups.keys()];
+  const listings = await getListings();
+  return listings.flatMap(({ lang, posts, featured, cards }) => {
+    const groups = Map.groupBy(posts, post => post.category[0]);
+    const categories = [...groups.keys()];
 
-  function pages(items: Post[], category?: string) {
-    return paginate(items, { pageSize: PAGE_SIZE }).map(({ props: { page } }) => ({
-      params: { page: listSlug(page.currentPage, category) || undefined },
-      props: { page, category, categories, featured: !category && page.currentPage === 1 ? featured : undefined },
-    }));
-  }
+    function pages(items: Post[], category?: string) {
+      return paginate(items, { pageSize: PAGE_SIZE }).map(({ props: { page } }) => ({
+        params: { page: listSlug(page.currentPage, category, lang) || undefined },
+        props: {
+          lang, page, category, categories, bilingual: listings.length > 1,
+          featured: !category && page.currentPage === 1 ? featured : undefined,
+        },
+      }));
+    }
 
-  const paths = pages(cards);
-  for (const [category, items] of groups) paths.push(...pages(items, category));
-  return paths;
+    const paths = pages(cards);
+    for (const [category, items] of groups) paths.push(...pages(items, category));
+    return paths;
+  });
 }
 
-interface Props { page: Page<Post>; category?: string; categories: string[]; featured?: Post }
-const { page, category, categories, featured } = Astro.props;
+interface Props {
+  lang: Lang; page: Page<Post>; category?: string; categories: string[]; featured?: Post; bilingual: boolean;
+}
+const { lang, page, category, categories, featured, bilingual } = Astro.props;
+const en = lang === 'en';
 const { currentPage, lastPage, data } = page;
 const home = !category && currentPage === 1;
-const heading = category ? `${category}の記事一覧` : '記事一覧';
-const pageTitle = currentPage > 1 ? `${heading}（${currentPage}ページ目）` : heading;
+const listTitle = en ? 'Articles' : '記事一覧';
+const heading = category ? (en ? category : `${category}の記事一覧`) : listTitle;
+const pageTitle = currentPage === 1 ? heading
+  : en ? `${heading} (Page ${currentPage})` : `${heading}（${currentPage}ページ目）`;
+const featuredTitle = en ? 'Featured' : 'おすすめ記事';
 ---
-<Layout pageTitle={home ? undefined : pageTitle}>
+<Layout lang={lang} pageTitle={home ? undefined : pageTitle} bilingual={bilingual}>
   <h1 class="sr-only">{home ? title : pageTitle}</h1>
   {featured && (
-    <article aria-label="おすすめ記事">
+    <article aria-label={featuredTitle}>
       <a class="featured" href={postPath(featured)} aria-label={featured.title}>
         <Cover post={featured} kind="feature" />
         <div class="intro">
-          <div class="intro-meta"><strong>おすすめ記事</strong><Meta post={featured} /></div>
+          <div class="intro-meta"><strong>{featuredTitle}</strong><Meta post={featured} /></div>
           <h2>{featured.title.split(/(?<=[？！。])\s+/).map(phrase => <span>{phrase}</span>)}</h2>
           <p>{featured.description}</p>
-          <span class="text-link">記事を読む<Icon name="arrow" size={21} /></span>
+          <span class="text-link">{en ? 'Read article' : '記事を読む'}<Icon name="arrow" size={21} /></span>
         </div>
       </a>
     </article>
@@ -54,12 +65,12 @@ const pageTitle = currentPage > 1 ? `${heading}（${currentPage}ページ目）`
   {data.length > 0 && (
     <section id="articles" aria-labelledby="list-title">
       <div class="list-head">
-        <h2 id="list-title">記事一覧</h2>
+        <h2 id="list-title">{listTitle}</h2>
         {(categories.length > 1 || category) && (
-          <nav class="filters" aria-label="カテゴリーで絞り込む">
-            <a aria-current={!category ? 'true' : undefined} href="/">すべて</a>
+          <nav class="filters" aria-label={en ? 'Filter by category' : 'カテゴリーで絞り込む'}>
+            <a aria-current={!category ? 'true' : undefined} href={homePath(lang)}>{en ? 'All' : 'すべて'}</a>
             {categories.map(name => (
-              <a aria-current={category === name ? 'true' : undefined} href={listPath(1, name)} data-filter={name}>{name}</a>
+              <a aria-current={category === name ? 'true' : undefined} href={listPath(1, name, lang)} data-filter={name}>{name}</a>
             ))}
           </nav>
         )}
@@ -67,7 +78,7 @@ const pageTitle = currentPage > 1 ? `${heading}（${currentPage}ページ目）`
       <div class="grid">
         {data.map(post => <Card post={post} />)}
       </div>
-      {lastPage > 1 && <Pagination current={currentPage} last={lastPage} category={category} />}
+      {lastPage > 1 && <Pagination lang={lang} current={currentPage} last={lastPage} category={category} />}
     </section>
   )}
 </Layout>

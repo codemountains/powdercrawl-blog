@@ -1,27 +1,29 @@
 ---
+import type { Lang } from '../lib/microcms';
 import Icon from './Icon.astro';
 import { listPath, pageNumbers } from '../lib/pagination';
 
-interface Props { current: number; last: number; category?: string }
-const { current, last, category } = Astro.props;
-const href = (page: number) => listPath(page, category);
+interface Props { lang: Lang; current: number; last: number; category?: string }
+const { lang, current, last, category } = Astro.props;
+const en = lang === 'en';
+const href = (page: number) => listPath(page, category, lang);
 ---
-<nav aria-label="記事一覧のページ送り">
+<nav aria-label={en ? 'Article pages' : '記事一覧のページ送り'}>
   {current > 1 && (
-    <a rel="prev" href={href(current - 1)} aria-label="前のページ">
-      <Icon name="back" size={18} />前へ
+    <a rel="prev" href={href(current - 1)} aria-label={en ? 'Previous page' : '前のページ'}>
+      <Icon name="back" size={18} />{en ? 'Previous' : '前へ'}
     </a>
   )}
   <div class="numbers">
     {pageNumbers(current, last).map(number => (
       typeof number === 'string' ? <span aria-hidden="true">{number}</span>
         : number === current ? <span aria-current="page">{number}<span class="total"> / {last}</span></span>
-        : <a href={href(number)} aria-label={`${number}ページ目`}>{number}</a>
+        : <a href={href(number)} aria-label={en ? `Page ${number}` : `${number}ページ目`}>{number}</a>
     ))}
   </div>
   {current < last && (
-    <a rel="next" href={href(current + 1)} aria-label="次のページ">
-      次へ<Icon name="arrow" size={18} />
+    <a rel="next" href={href(current + 1)} aria-label={en ? 'Next page' : '次のページ'}>
+      {en ? 'Next' : '次へ'}<Icon name="arrow" size={18} />
     </a>
   )}
 </nav>

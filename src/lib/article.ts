@@ -11,7 +11,7 @@ export function searchRecord(post: Post, url: string): CustomRecord {
     textFilter: value => value + ' ',
   });
   return {
-    language: 'ja',
+    language: post.lang,
     url,
     content: [title, category, description, text].join(' ').normalize('NFKC').trim(),
     meta: { title, category },

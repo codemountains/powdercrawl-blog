@@ -2,19 +2,25 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Search from '../components/Search.astro';
-import { title, description, sampleMode } from '../lib/posts';
-import type { Post } from '../lib/microcms';
+import { title, description, homePath, postPath, sampleMode } from '../lib/posts';
+import type { Lang, Post } from '../lib/microcms';
 
-interface Props { post?: Post; pageTitle?: string; notFound?: boolean }
-const { post, pageTitle, notFound } = Astro.props;
+interface Props { lang?: Lang; bilingual?: boolean; post?: Post; pageTitle?: string; notFound?: boolean }
+const { lang = 'ja', bilingual, post, pageTitle, notFound } = Astro.props;
+const en = lang === 'en';
+const other = en ? 'ja' : 'en';
+const home = homePath(lang);
+const feed = home + 'rss.xml';
+const alternate = post ? postPath({ ...post, lang: other }) : homePath(other);
+const showAlternates = bilingual && (post || Astro.url.pathname === home);
 const heading = post?.title ?? pageTitle;
 const fullTitle = heading ? `${heading} | ${title}` : title;
-const summary = post?.description ?? description;
+const summary = post?.description ?? description[lang];
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-icon.png', Astro.site);
 ---
 <!doctype html>
-<html lang="ja">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,15 +28,21 @@ const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-ic
     <meta name="description" content={summary} />
     {(sampleMode || notFound) && <meta name="robots" content="noindex" />}
     {!notFound && <link rel="canonical" href={canonical} />}
+    {showAlternates && (
+      <>
+        <link rel="alternate" hreflang={lang} href={canonical} />
+        <link rel="alternate" hreflang={other} href={new URL(alternate, Astro.site)} />
+      </>
+    )}
     <link rel="icon" type="image/svg+xml" href="/powdercrawl-icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="alternate" type="application/rss+xml" href="/rss.xml" title={title} />
+    <link rel="alternate" type="application/rss+xml" href={feed} title={title} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:type" content={post ? 'article' : 'website'} />
     <meta property="og:description" content={summary} />
     <meta property="og:site_name" content={title} />
-    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:locale" content={en ? 'en_US' : 'ja_JP'} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
     <meta name="twitter:card" content={post && !sampleMode ? 'summary_large_image' : 'summary'} />
@@ -43,24 +55,29 @@ const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-ic
     </script>
   </head>
   <body>
-    <a class="skip sr-only" href="#main">本文へ移動</a>
+    <a class="skip sr-only" href="#main">{en ? 'Skip to content' : '本文へ移動'}</a>
     <header class="bar">
       <div class="frame bar-inner">
-        <a class="brand" href="/" aria-label={title}>
+        <a class="brand" href={home} aria-label={title}>
           <picture>
             <source media="(prefers-reduced-motion: no-preference)" srcset="/powdercrawl-icon.svg" />
             <img src="/powdercrawl-icon.png" alt="" width="30" height="30" />
           </picture>
           Powdercrawl<span>Blog</span>
         </a>
-        <nav aria-label="メインナビゲーション">
-          <Search />
-          <button class="icon-button needs-js" id="theme" aria-label="ダークモード">
+        <nav aria-label={en ? 'Main navigation' : 'メインナビゲーション'}>
+          {bilingual && (
+            <a class="language" lang={other} hreflang={other} href={alternate} aria-label={en ? '日本語' : 'English'}>
+              {en ? 'JA' : 'EN'}
+            </a>
+          )}
+          <Search lang={lang} />
+          <button class="icon-button needs-js" id="theme" aria-label={en ? 'Dark mode' : 'ダークモード'}>
             <span class="moon"><Icon name="moon" size={21} /></span>
             <span class="sun"><Icon name="sun" size={21} /></span>
           </button>
-          <a href="https://powdercrawl.com/" class="to-main" aria-label="Powdercrawl へ">
-            <span>Powdercrawl へ</span><Icon name="external" size={17} />
+          <a href="https://powdercrawl.com/" class="to-main" aria-label={en ? 'Open Powdercrawl' : 'Powdercrawl へ'}>
+            <span>{en ? 'Powdercrawl' : 'Powdercrawl へ'}</span><Icon name="external" size={17} />
           </a>
         </nav>
       </div>
@@ -69,22 +86,25 @@ const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-ic
     <footer>
       <div class="frame foot">
         <span>© {new Date().getFullYear()} Powdercrawl</span>
-        <nav aria-label="フッター">
-          <a href="https://powdercrawl.com/docs">Powdercrawl の使い方</a>
-          <a href="https://powdercrawl.com/privacy#contact">お問い合わせ</a>
-          <a href="/rss.xml"><Icon name="rss" size={15} />RSS</a>
+        <nav aria-label={en ? 'Footer' : 'フッター'}>
+          <a href="https://powdercrawl.com/docs">{en ? 'How to use Powdercrawl' : 'Powdercrawl の使い方'}</a>
+          <a href="https://powdercrawl.com/privacy#contact">{en ? 'Contact' : 'お問い合わせ'}</a>
+          <a href={feed}><Icon name="rss" size={15} />RSS</a>
         </nav>
       </div>
     </footer>
   </body>
 </html>
 <script>
+  const en = document.documentElement.lang === 'en';
   const themeButton = document.querySelector<HTMLButtonElement>('#theme')!;
   const system = matchMedia('(prefers-color-scheme: dark)');
   function setIcon() {
     const dark = (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
     themeButton.setAttribute('aria-pressed', String(dark));
-    themeButton.title = dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
+    themeButton.title = en
+      ? (dark ? 'Switch to light mode' : 'Switch to dark mode')
+      : dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
   }
   setIcon();
   system.addEventListener('change', setIcon);
@@ -108,6 +128,7 @@ const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-ic
   }
   nav { gap: .3rem; }
   nav a { gap: .375rem; font-weight: 500; font-size: .9125rem; }
+  .language { justify-content: center; min-width: 2.5rem; min-height: 2.625rem; font-size: .875rem; font-weight: 600; }
   #theme[aria-pressed="true"] .moon, #theme:not([aria-pressed="true"]) .sun { display: none; }
   .to-main { margin-left: .65rem; padding-left: 1.5rem; border-left: 1px solid var(--line); color: var(--deep); }
   .to-main:hover { color: var(--accent); }
@@ -125,7 +146,10 @@ const image = new URL(post && !sampleMode ? post.eyecatch.url : '/powdercrawl-ic
     .foot nav { gap: .8rem 1rem; }
     .foot nav a { font-size: .8125rem; }
   }
-  @media (max-width: 22rem) {
+  @media (max-width: 24rem) {
+    .brand span { display: none; }
+    .bar nav .language, .bar nav :global(.icon-button) { min-width: 2.25rem; width: 2.25rem; }
+
     .brand { font-size: 1.075rem; }
     .to-main { padding-left: .5rem; }
   }
