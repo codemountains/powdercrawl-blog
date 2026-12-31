@@ -3,15 +3,28 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const { id, title, category, brand = true } = JSON.parse(readFileSync(0, 'utf8'));
+const categories = [
+  { ja: 'アップデート情報', en: 'Updates', background: 'updates.svg' },
+  { ja: '活用方法', en: 'Guides', background: 'updates.svg' },
+  { ja: '開発ノート', en: 'Dev notes', background: 'background.svg' },
+  { ja: 'スキーレポート', en: 'Ski reports', background: 'ski-reports.svg' },
+];
+
+const { id, title, category, lang, showCategory = true, brand = true } = JSON.parse(readFileSync(0, 'utf8'));
 if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('記事IDが不正です。');
 if (title !== null && (typeof title !== 'string' || !title.trim())) {
   throw new Error('タイトルを指定してください。省略する場合は null を使います。');
 }
-if (category != null && (typeof category !== 'string' || !category.trim() || /[\r\n]/.test(category))) {
-  throw new Error('カテゴリーは1行の文字列で指定してください。省略時は null を使います。');
-}
+if (lang !== undefined && lang !== 'ja' && lang !== 'en') throw new Error('lang は ja または en を指定してください。');
+if (typeof showCategory !== 'boolean') throw new Error('showCategory には真偽値を指定してください。');
 if (typeof brand !== 'boolean') throw new Error('brand には真偽値を指定してください。');
+
+// 以前の入力形式（英語のカテゴリー名を直接指定）も同じ背景に対応させる。
+const theme = categories.find(({ ja, en }) => category === ja || category === en);
+if (!theme && (category != null || (title !== null && showCategory))) {
+  throw new Error(`カテゴリーを指定してください（${categories.map(c => c.ja).join('、')}）。`);
+}
+const categoryLabel = showCategory && theme ? (lang ? theme[lang] : category) : null;
 
 // macOS のサンドボックスでも Fontconfig がキャッシュを作れるようにする。
 if (process.platform === 'darwin') {
@@ -22,7 +35,9 @@ if (process.platform === 'darwin') {
 const { default: sharp } = await import('sharp');
 
 const assets = resolve(import.meta.dirname, '../assets');
-const background = sharp(resolve(assets, 'background.svg'));
+const background = theme
+  ? sharp(resolve(assets, theme.background))
+  : sharp({ create: { width: 1536, height: 1024, channels: 3, background: 'white' } });
 const { width } = await background.metadata();
 const layers = [];
 
@@ -55,8 +70,8 @@ async function typeset(title) {
     });
     const info = await text.metadata();
     if (info.width <= maxWidth && info.height <= 340) {
-      const centerY = 435 + (category ? (badgeHeight + gap) / 2 : 0);
-      if (category) await addCategory(centerY - (info.height + badgeHeight) / 2 - gap);
+      const centerY = 435 + (categoryLabel ? (badgeHeight + gap) / 2 : 0);
+      if (categoryLabel) await addCategory(centerY - (info.height + badgeHeight) / 2 - gap);
       place(await text.png().toBuffer(), info, centerY);
       return;
     }
@@ -65,7 +80,7 @@ async function typeset(title) {
 }
 
 async function addCategory(y) {
-  const { data, info } = await label(category, 35, '#ffffff').png().toBuffer({ resolveWithObject: true });
+  const { data, info } = await label(categoryLabel, 35, '#ffffff').png().toBuffer({ resolveWithObject: true });
   const w = info.width + 100;
   if (w > width * 0.8) throw new Error('カテゴリー名が長すぎます。');
   const badge = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${badgeHeight}">
@@ -75,7 +90,7 @@ async function addCategory(y) {
 }
 
 async function addBrand() {
-  // 手前の白い雪面に、公式の雪の結晶とワードマークを元の配色で配置する。
+  // 下部中央に、公式の雪の結晶とワードマークを元の配色で配置する。
   const { data, info } = await sharp(resolve(assets, 'powdercrawl-og.png'))
     .trim({ threshold: 1 }).resize(360).png().toBuffer({ resolveWithObject: true });
   place(data, info, 813);

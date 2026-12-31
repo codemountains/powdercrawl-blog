@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <defs>
+    <linearGradient id="snow">
+      <stop stop-color="#147d91" stop-opacity=".04"/>
+      <stop offset=".36" stop-color="#147d91" stop-opacity="0"/>
+      <stop offset=".63" stop-color="#147d91" stop-opacity="0"/>
+      <stop offset="1" stop-color="#147d91" stop-opacity=".07"/>
+    </linearGradient>
+    <linearGradient id="shadow" x2="0" y2="1">
+      <stop stop-color="#147d91" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#147d91" stop-opacity=".155"/>
+    </linearGradient>
+    <!-- ターンの外側に寄った粉雪と、遠くほど間隔が狭くなる二本の滑走跡 -->
+    <path id="tracks" d="M1118 -25C999 59 1477 46 1298 137
+      S1153 210 1397 346C1681 505 1241 713 1136 823S1196 977 1470 1070
+      M1143 -25C1032 48 1527 40 1326 149
+      S1197 208 1437 335C1718 484 1303 722 1196 831S1283 974 1616 1053"/>
+  </defs>
+  <rect width="1536" height="1024" fill="#fff"/>
+  <rect width="1536" height="1024" fill="url(#snow)"/>
+  <g transform="translate(-27 0)" fill="#fff">
+    <path d="M1147 251Q1057 186 1298 137Q1104 232 1397 346Q1202 282 1168 249L1175 267L1132 231Z"/>
+    <path d="M1398 322Q1589 395 1522 541L1526 500Q1509 592 1297 726Q1611 449 1398 322Z"/>
+    <path d="M1288 694Q852 928 1437 1073L1143 1057Q949 941 1057 836L1019 894Q1038 815 1288 694Z"/>
+    <circle cx="1417" cy="135" r="12"/><circle cx="1380" cy="76" r="8"/>
+    <circle cx="1099" cy="198" r="11"/><circle cx="1074" cy="246" r="6"/>
+    <circle cx="1496" cy="360" r="14"/><circle cx="1447" cy="321" r="8"/>
+    <circle cx="1517" cy="711" r="12"/><circle cx="1454" cy="746" r="8"/>
+    <circle cx="1031" cy="796" r="12"/><circle cx="988" cy="893" r="17"/>
+  </g>
+  <g transform="translate(-27 0)" fill="none">
+    <use xlink:href="#tracks" stroke="#fff" stroke-width="28"/>
+    <use xlink:href="#tracks" stroke="url(#shadow)" stroke-width="17"/>
+    <use xlink:href="#tracks" y="6" stroke="#f3f9fb" stroke-width="5"/>
+  </g>
+</svg>
