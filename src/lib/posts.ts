@@ -1,7 +1,8 @@
+import { getSecret } from 'astro:env/server';
 import { blogSetSchema, fetchFeaturedPostId, fetchPosts, homepageSchema, postsFromSets, type Lang, type Post } from './microcms';
 
-const domain = import.meta.env.MICROCMS_SERVICE_DOMAIN?.trim();
-const apiKey = import.meta.env.MICROCMS_API_KEY?.trim();
+const domain = getSecret('MICROCMS_SERVICE_DOMAIN')?.trim();
+const apiKey = getSecret('MICROCMS_API_KEY')?.trim();
 const endpoint = import.meta.env.MICROCMS_BLOG_SETS_ENDPOINT?.trim() || 'blog-sets';
 const homepageEndpoint = import.meta.env.MICROCMS_HOMEPAGE_ENDPOINT?.trim() || 'homepage';
 export const sampleMode = !domain && !apiKey;

@@ -107,6 +107,9 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   assert.match(html('/en/posts/post-14/'), /class="back" href="\/en\/page\/2\/"/);
   assert.match(html('/en/posts/post-2/'), /hreflang="ja" href="https:\/\/blog.powdercrawl.com\/posts\/post-2\/"/);
   assert.match(html('/posts/post-2/'), /hreflang="en" href="https:\/\/blog.powdercrawl.com\/en\/posts\/post-2\/"/);
+  assert.match(html('/posts/post-2/'), /リンクをコピー/);
+  assert.doesNotMatch(html('/posts/post-2/'), /下書きプレビュー/);
+  assert.ok(!exists('/preview/'));
   assert.doesNotMatch(html('/posts/post-15/'), /hreflang|English post-/);
   assert.ok(!exists('/en/posts/post-15/'));
   assert.doesNotMatch(read('rss.xml'), /English post-/);

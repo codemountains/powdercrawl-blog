@@ -2,6 +2,9 @@ node_modules/
 .astro/
 .cloudflare/
 dist/
+dist-staging/
+.dev.vars
+.dev.vars.*
 .DS_Store
 .env
 .env.*

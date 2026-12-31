@@ -1,9 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import type { Post } from '../lib/microcms';
+import type { DraftPost } from '../lib/microcms';
 
-interface Props { post: Post; kind?: 'feature' | 'article' | 'card' }
+interface Props { post: Pick<DraftPost, 'eyecatch' | 'alt'>; kind?: 'feature' | 'article' | 'card' }
 const { post, kind = 'card' } = Astro.props;
+if (!post.eyecatch) return null;
 const { url, width, height } = post.eyecatch;
 const images = import.meta.glob<{ default: ImageMetadata }>('../assets/*.webp');
 const local = url.startsWith('/images/') ? (await images['../assets/' + url.slice(8)]()).default : null;

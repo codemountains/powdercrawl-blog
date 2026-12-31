@@ -1,14 +1,10 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import Meta from '../../../components/Meta.astro';
-import Icon from '../../../components/Icon.astro';
+import Article from '../../../components/Article.astro';
 import Card from '../../../components/Card.astro';
-import Cover from '../../../components/Cover.astro';
-import { prepareArticle } from '../../../lib/article';
 import { listPath, PAGE_SIZE } from '../../../lib/pagination';
 import { getListings, homePath } from '../../../lib/posts';
 import type { Post } from '../../../lib/microcms';
-import '../../../styles/prose.css';
 
 export async function getStaticPaths() {
   const listings = await getListings();
@@ -32,37 +28,9 @@ export async function getStaticPaths() {
 interface Props { post: Post; related: Post[]; listUrl: string; bilingual: boolean }
 const { post, related, listUrl, bilingual } = Astro.props;
 const en = post.lang === 'en';
-const contentsLabel = en ? 'On this page' : '目次';
-const { html, headings } = prepareArticle(post.content);
 ---
 <Layout post={post} lang={post.lang} bilingual={bilingual}>
-  <div class="reader">
-    <a class="back" href={listUrl}><Icon name="back" size={17} />{en ? 'All articles' : '記事一覧へ'}</a>
-    <article>
-      <header>
-        <Meta post={post} />
-        <h1>{post.title.split(/(?<=[？！。])\s+/).map((phrase, i) => (
-          <>{i > 0 && ' '}<span>{phrase}</span></>
-        ))}</h1>
-      </header>
-      <div><Cover post={post} kind="article" /></div>
-      <aside>
-        {headings.length > 1 && (
-          <details open>
-            <summary>{contentsLabel}</summary>
-            <nav aria-label={contentsLabel}>
-              <ol>
-                {headings.map(({id, text}) => <li><a href={`#${id}`}>{text}</a></li>)}
-              </ol>
-            </nav>
-          </details>
-        )}
-        <button class="copy needs-js"><Icon name="link" size={17} /><span aria-live="polite">{en ? 'Copy link' : 'リンクをコピー'}</span></button>
-      </aside>
-      <div class="prose" set:html={html} />
-    </article>
-    <a class="text-link" href={listUrl}><Icon name="back" />{en ? 'Back to articles' : '記事一覧へ戻る'}</a>
-  </div>
+  <Article post={post} listUrl={listUrl} />
   {related.length > 0 && (
     <section class="related">
       <h2>{en ? 'Related articles' : 'あわせて読みたい'}</h2>
@@ -70,82 +38,14 @@ const { html, headings } = prepareArticle(post.content);
     </section>
   )}
 </Layout>
-<script>
-  const copy = document.querySelector<HTMLButtonElement>('.copy')!;
-  const label = copy.querySelector('span')!;
-  const en = document.documentElement.lang === 'en';
-  const originalLabel = label.textContent;
-  let reset: number;
-  copy.addEventListener('click', async () => {
-    const url = new URL(location.pathname, location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      label.textContent = en ? 'Copied' : 'コピーしました';
-      clearTimeout(reset);
-      reset = window.setTimeout(() => { label.textContent = originalLabel; }, 2200);
-    } catch {
-      window.prompt(en ? 'Copy the article link' : '記事のリンクをコピーしてください', url);
-    }
-  });
-
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('aside nav a'));
-  if (links.length) {
-    const contents = document.querySelector('aside details')!;
-    if (matchMedia('(max-width: 61.99rem)').matches) contents.removeAttribute('open');
-    const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
-    function syncContents() {
-      const active = sections.findLastIndex(section => section.getBoundingClientRect().top <= 150);
-      links.forEach((link, i) => {
-        if (active === i) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-    }
-    syncContents();
-    window.addEventListener('scroll', syncContents, { passive: true });
-    window.addEventListener('resize', syncContents);
-  }
-</script>
 <style>
-  .reader { max-width: 66rem; margin: 0 auto; }
-  .back, .copy { display: inline-flex; align-items: center; gap: .45rem; font-size: .875rem; color: var(--muted); }
-  .back:hover, .copy:hover, aside a:hover { color: var(--accent); }
-  article {
-    display: grid;
-    grid-template-columns: minmax(0, 45rem) minmax(13rem, 1fr);
-    gap: 2rem clamp(2.5rem, 5vw, 5rem);
-    margin-block: 2rem 3.5rem;
-    align-items: start;
-  }
-  article > :not(aside) { grid-column: 1; }
-  h1 { font-size: clamp(1.65rem, 2.9vw, 2.2rem); margin-top: .9rem; letter-spacing: -.02em; text-wrap: balance; }
-  h1 span { display: inline-block; max-width: 100%; word-break: auto-phrase; }
-  aside {
-    position: sticky; top: 8rem; grid-column: 2; grid-row: 2 / span 2;
-    max-height: calc(100dvh - 10rem); overflow: auto;
-    font-size: .9rem; color: var(--secondary);
-  }
-  summary { font-size: 1rem; font-weight: 600; color: var(--deep); cursor: pointer; }
-  summary:focus-visible { outline-offset: -2px; }
-  ol { list-style: none; padding: 0; margin-top: 1rem; }
-  aside a { display: block; padding: .54rem 0 .54rem 1rem; border-left: 2px solid var(--line); }
-  aside a[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 600; }
-  .copy { min-height: 2.75rem; }
-  details + .copy { margin-top: 1.5rem; }
   .related { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 2.5rem; }
   .related h2 { margin-bottom: 1.5rem; font-size: 1.4rem; }
   .related > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.8rem; }
   @media (max-width: 61.99rem) {
-    .reader { max-width: 44rem; }
-    article { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-block: 1.5rem 2rem; }
-    aside { grid-row: auto; grid-column: 1; position: static; max-height: none; overflow: visible; }
-    details { background: var(--ice); border-radius: .75rem; padding: .85rem 1.2rem; }
-    ol { margin-top: .5rem; }
-    details + .copy { margin-top: .5rem; }
     .related > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 38rem) {
-    h1 { font-size: 1.55rem; }
-    article { row-gap: 1.25rem; }
     .related > div { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

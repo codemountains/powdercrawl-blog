@@ -25,6 +25,7 @@ npm run dev
 | --- | --- |
 | `MICROCMS_SERVICE_DOMAIN` | `xxxxx.microcms.io` の `xxxxx` 部分 |
 | `MICROCMS_API_KEY` | ブログ用の読み取りキー |
+| `MICROCMS_BLOGS_ENDPOINT` | プレビューで取得する記事のエンドポイント名。初期値は `blogs` |
 | `MICROCMS_BLOG_SETS_ENDPOINT` | セットのエンドポイント名。初期値は `blog-sets` |
 | `MICROCMS_HOMEPAGE_ENDPOINT` | トップページ設定のエンドポイント名。初期値は `homepage` |
 
@@ -33,6 +34,22 @@ npm run dev
 公式 SDK `microcms-js-sdk` の `getList()` で公開セットを50件ずつ取得します。`depth: 1` で記事本体を展開し、Zod で検証してから各言語の記事の公開日時順に並べます。タイムアウトは1リクエストあたり15秒です。
 
 接続後に公開記事が0件なら、準備中の案内を表示します。トップページ設定の [HTTP 404](https://document.microcms.io/content-api/api-error-response) は未設定として扱います。接続情報が片方だけの場合、その他の API エラー時、データの形式がスキーマと合わない場合、総件数に達する前に空のページが返った場合は処理を止めます。
+
+## ステージングで下書きを確認する
+
+1. GitHub の **Settings → Secrets and variables → Actions** で、ステージング用の Repository secrets に `STAGING_CLOUDFLARE_ACCOUNT_ID` と `STAGING_CLOUDFLARE_API_TOKEN`（Workers のデプロイ用）を登録します。既存の `MICROCMS_SERVICE_DOMAIN` と `MICROCMS_API_KEY` も使います。記事 API の名前を変えた場合だけ、Repository variable に `MICROCMS_BLOGS_ENDPOINT` を設定してください。
+2. [Deploy staging preview](.github/workflows/staging.yml) が `main` への push または `main` での手動実行で `powdercrawl-blog-staging` をデプロイします。microCMS の接続情報はデプロイ時に [Worker の Secret](https://developers.cloudflare.com/cf/projects/#deploy) として渡します。プルリクエストでは Secrets を使わず、ビルド、モックテスト、dry-run まで実行します。
+3. microCMS で **blogs → API設定 → [画面プレビュー](https://document.microcms.io/manual/screen-preview)** の遷移先 URL を次の形式で登録します。`<subdomain>` はデプロイ先の `workers.dev` サブドメインに置き換えます。
+
+   ```text
+   https://powdercrawl-blog-staging.<subdomain>.workers.dev/preview/?id={CONTENT_ID}&draftKey={DRAFT_KEY}
+   ```
+
+4. 記事を下書き保存して「画面プレビュー」を開きます。Worker が毎回 [記事を1件取得](https://document.microcms.io/content-api/get-content#draftkey)するため、セットへの登録や再ビルドは不要です。`locale` が `en_US` なら英語、未選択なら日本語で表示します。公開前の記事には公開日を表示しません。
+
+プレビュー URL を知っている人は下書きを閲覧できます。実際の URL は公開しないでください。API キーには `blogs` の GET を許可し、「下書き全取得」は無効にします。プレビューはキャッシュを禁止し、検索エンジンにインデックスしないよう指示します。本番の静的サイトにはプレビューのルートを生成しません。
+
+ローカルでは `.env` を設定して `npm run dev:staging` を実行し、同じパスとクエリを `http://localhost:4321` に付けて開きます。接続情報がない場合も `npm run build:staging` の直後に `npm run test:staging` を実行すると、Miniflare でビルド済み Worker を検証できます。
 
 ## 記事の編集と反映
 
@@ -48,7 +65,7 @@ npm run dev
 
 | フィールド | 用途 |
 | --- | --- |
-| `locale` | セットを編集するときの識別用（任意）。サイトの言語は `blog_ja` / `blog_en` で決まります |
+| `locale` | セット編集時の識別と下書きプレビューの言語指定用（任意）。公開時の言語は `blog_ja` / `blog_en` で決まります |
 | `title` | 記事のタイトル |
 | `description` | おすすめ記事と共有時の説明文 |
 | `category` | 使い方、雪の知識、開発ノートから1つ選択。英語版では Guides、Snow science、Dev notes と表示 |
