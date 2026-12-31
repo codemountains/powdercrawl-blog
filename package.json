@@ -9,9 +9,11 @@
     "dev": "astro dev",
     "dev:staging": "astro dev --config astro.staging.config.mjs --mode staging",
     "build": "astro build",
+    "build:worker": "node scripts/build-worker.mjs",
     "build:staging": "astro build --config astro.staging.config.mjs --mode staging",
     "preview": "astro preview",
     "check": "astro check",
+    "test:worker": "node --test tests/worker.mjs",
     "test:staging": "node --test tests/staging.mjs",
     "test": "node --test tests/*.test.mjs"
   },
@@ -21,6 +23,7 @@
     "@lucide/astro": "^1.97.0",
     "astro": "7.5.3",
     "microcms-js-sdk": "^3.6.0",
+    "node-html-markdown": "2.0.0",
     "sanitize-html": "^2.19.0",
     "zod": "^4.6.7"
   },

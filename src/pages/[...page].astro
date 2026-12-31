@@ -1,40 +1,19 @@
 ---
-import type { GetStaticPathsOptions, Page } from 'astro';
+import type { GetStaticPathsOptions, InferGetStaticPropsType } from 'astro';
 import Layout from '../layouts/Layout.astro';
 import Meta from '../components/Meta.astro';
 import Icon from '../components/Icon.astro';
 import Card from '../components/Card.astro';
 import Cover from '../components/Cover.astro';
 import Pagination from '../components/Pagination.astro';
-import { categoryLabels, type Lang, type Post } from '../lib/microcms';
-import { listPath, listSlug, PAGE_SIZE } from '../lib/pagination';
-import { getListings, homePath, postPath, title } from '../lib/posts';
+import { listPath } from '../lib/pagination';
+import { getListings, homePath, listPages, postPath, title } from '../lib/posts';
 
-export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
-  const listings = await getListings();
-  return listings.flatMap(({ lang, posts, featured, cards }) => {
-    const groups = Map.groupBy(posts, post => post.category[0]);
-    const categories = categoryLabels[lang].filter(name => groups.has(name));
-
-    function pages(items: Post[], category?: string) {
-      return paginate(items, { pageSize: PAGE_SIZE }).map(({ props: { page } }) => ({
-        params: { page: listSlug(page.currentPage, category, lang) || undefined },
-        props: {
-          lang, page, category, categories, bilingual: listings.length > 1,
-          featured: !category && page.currentPage === 1 ? featured : undefined,
-        },
-      }));
-    }
-
-    const paths = pages(cards);
-    for (const [category, items] of groups) paths.push(...pages(items, category));
-    return paths;
-  });
+export async function getStaticPaths(options: GetStaticPathsOptions) {
+  return listPages(options, await getListings());
 }
 
-interface Props {
-  lang: Lang; page: Page<Post>; category?: string; categories: string[]; featured?: Post; bilingual: boolean;
-}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { lang, page, category, categories, featured, bilingual } = Astro.props;
 const en = lang === 'en';
 const { currentPage, lastPage, data } = page;

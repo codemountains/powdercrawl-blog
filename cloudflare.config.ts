@@ -13,7 +13,15 @@ export default defineConfig(({ mode }) => ({
     } : {
       name: 'powdercrawl-blog',
       workersDev: false,
-      assets: { notFoundHandling: '404-page' },
+      entrypoint: 'worker.js',
+      env: { ASSETS: bindings.assets() },
+      assets: {
+        notFoundHandling: '404-page',
+        runWorkerFirst: [
+          '/', '/posts/*', '/page/*', '/category/*',
+          '/en/', '/en/posts/*', '/en/page/*', '/en/category/*',
+        ],
+      },
     }),
     previewUrls: false,
     compatibilityDate: '2026-12-31',

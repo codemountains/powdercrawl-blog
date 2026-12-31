@@ -8,8 +8,7 @@ import type { Post } from '../../../lib/microcms';
 
 export async function getStaticPaths() {
   const listings = await getListings();
-  return listings.flatMap(({ lang, posts, cards }) => {
-    const translated = new Set(listings.find(list => list.lang !== lang)?.posts.map(post => post.setId));
+  return listings.flatMap(({ lang, posts, cards, translated }) => {
     const listUrls = new Map(cards.map((post, index) => [
       post.setId, listPath(Math.floor(index / PAGE_SIZE) + 1, undefined, lang),
     ]));

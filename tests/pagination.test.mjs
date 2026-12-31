@@ -61,6 +61,9 @@ function buildBlog(t, homepage, translations = 0, count = 25) {
     const main = checkImagePriority(html(path), expected.length);
     const ids = Array.from(main.matchAll(/href="\/posts\/([^/]+)\/"/g), match => match[1]);
     assert.deepEqual(ids, expected.map(post => post.id), path);
+    const md = read(join(path, 'index.md'));
+    const linked = Array.from(md.matchAll(/\]\(https:\/\/blog\.powdercrawl\.com\/posts\/([^/]+)\/\)/g), match => match[1]);
+    assert.deepEqual(linked, ids, path);
     return main;
   }
   const exists = path => existsSync(join(root, 'dist', path));
@@ -77,6 +80,8 @@ test('13番目の記事をおすすめに選ぶと、残り24件を12件ずつ�
   assert.doesNotMatch(second, /class="featured"/);
   assert.match(second, /rel="prev" href="\/"/);
   assert.doesNotMatch(second, /rel="next"/);
+  assert.match(read('index.md'), /\[次のページ\]\(https:\/\/blog\.powdercrawl\.com\/page\/2\/\)/);
+  assert.match(read('page/2/index.md'), /\[前のページ\]\(https:\/\/blog\.powdercrawl\.com\/\)/);
   const article = checkImagePriority(html('/posts/post-13/'), 4);
   assert.match(article, /class="back" href="\/"/);
   assert.match(html('/posts/post-25/'), /class="back" href="\/page\/2\/"/);
@@ -128,6 +133,16 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   assert.ok(!exists('/preview/'));
   assert.doesNotMatch(html('/posts/post-15/'), /hreflang|English post-/);
   assert.ok(!exists('/en/posts/post-15/'));
+  const article = read('en/posts/post-2/index.md');
+  assert.match(article, /^# English post-2\n/);
+  assert.match(article, /2026\.12\.30 JST/);
+  assert.match(article, /\[日本語\]\(https:\/\/blog\.powdercrawl\.com\/posts\/post-2\/\)/);
+  assert.match(article, /\nPowder\n/);
+  assert.match(read('posts/post-2/index.md'), /^## 今夜、雪が降り始めた場所を探す/m);
+  assert.match(read('en/category/ski-reports/page/2/index.md'), /English post-13/);
+  assert.doesNotMatch(read('posts/post-15/index.md'), /\/en\/posts\//);
+  assert.ok(!exists('/en/posts/post-15/index.md'));
+  assert.doesNotMatch(read('sitemap-0.xml'), /index\.md/);
   assert.doesNotMatch(read('rss.xml'), /English post-/);
   assert.match(read('en/rss.xml'), /<language>en<\/language>/);
   assert.equal(read('en/rss.xml').match(/<item>/g).length, 14);
@@ -145,8 +160,9 @@ test('おすすめセットが未翻訳なら英語版は通常の一覧だけ�
 });
 
 test('日本語のおすすめ1件のみならトップを生成し英語版を作らない', t => {
-  const { html, exists } = buildBlog(t, { featuredPost: { id: 'post-1' } }, 0, 1);
+  const { html, read, exists } = buildBlog(t, { featuredPost: { id: 'post-1' } }, 0, 1);
   assert.match(html('/'), /class="featured"/);
   assert.doesNotMatch(html('/'), /hreflang|準備中/);
+  assert.doesNotMatch(read('index.md'), /\/en\/|準備中/);
   assert.ok(!exists('/en/'));
 });

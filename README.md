@@ -1,6 +1,6 @@
 # Powdercrawl Blog
 
-[Powdercrawl](https://powdercrawl.com/) の日英ブログ。公開予定の URL は [https://blog.powdercrawl.com](https://blog.powdercrawl.com) です。Astro が microCMS の公開記事から HTML、Pagefind の検索インデックス、RSS とサイトマップを生成します。本体リポジトリは起動にもビルドにも必要ありません。
+[Powdercrawl Blog](https://blog.powdercrawl.com/) は [Powdercrawl](https://powdercrawl.com/) の日英ブログです。Astro が microCMS の公開記事から HTML、Markdown、Pagefind の検索インデックス、RSS とサイトマップを生成します。本体リポジトリは起動にもビルドにも必要ありません。
 
 ## ローカルで確認する
 
@@ -104,6 +104,16 @@ microCMS の「トップページ」から「おすすめ記事」(`featuredPost
 - `@astrojs/rss` で各言語の新着30件のタイトルと概要を `/rss.xml` と `/en/rss.xml` に配信します。
 - `@astrojs/sitemap` がビルド時に `/sitemap-index.xml` と分割ファイルを生成します。公開用の `/robots.txt` にはインデックスの URL を記載します。ローカルでサイトマップを確認する場合は `npm run build` の後に `npm run preview` を実行してください。
 
+## AI エージェントからの利用
+
+公開用の `robots.txt` は Powdercrawl 本体と同じく、検索、AI の回答への利用、モデルの学習を許可します（`Content-Signal: search=yes, ai-input=yes, ai-train=yes`）。サンプルと下書きプレビューでは引き続きクロールを拒否します。
+
+日英のトップ、カテゴリー、ページ送り、記事の各 URL に `Accept: text/markdown` を付けてリクエストすると、[Worker](worker.js) が同じディレクトリの `index.md` を返します。通常は HTML を返し、どちらにも `Vary: Accept` と、Markdown・RSS・カタログを案内する `Link` を付けます。引用先は HTML の正規 URL です。画像や Pagefind などの静的ファイルは Worker を経由せずに配信します。
+
+- WebMCP 対応ブラウザーでは `search_articles({ "query": "降雪量" })` が現在の表示言語で Pagefind を検索し、総件数と新着順の最大10件を返します。
+- [Agent Skills 一覧](https://blog.powdercrawl.com/.well-known/agent-skills/index.json) は記事の探し方と引用方法を説明する `SKILL.md` と、その SHA-256 ダイジェストを案内します。
+- [AI カタログ](https://blog.powdercrawl.com/.well-known/ai-catalog.json) はブログの利用ガイドと、最新の雪・気象データを取得できる本体の MCP Server Card を紹介します。[API カタログ](https://blog.powdercrawl.com/.well-known/api-catalog) は本体のカタログを参照します。ブログ独自の MCP サーバーや A2A エージェントは運用していません。
+
 ## 記事検索
 
 [Pagefind の Node.js API](https://pagefind.app/docs/node-api/) で、記事ごとにタイトル、カテゴリー、概要、本文を言語別の検索インデックスに登録します。検索結果と新着記事は表示中の言語に限定します。開発時は Astro が `/pagefind/` 配下で配信し、ビルド時は `dist/pagefind/` に出力します。追加のコマンドは不要です。
@@ -120,6 +130,16 @@ npm run preview
 ```
 
 テストではローカルのデータで API のページ分割、エラー時の処理、本文の HTML 制限と目次を確認します。また、一時ディレクトリでテスト用のブログセットをビルドし、日英の切り替え、未翻訳記事の扱い、ページ分割、検索インデックス、RSS を検証します。
+
+Astro のプレビューでは `/index.md` などを直接開けます。HTTP ヘッダーによる形式の切り替えと [静的ファイルのヘッダー](public/_headers) は、`npm run build` の後に次のコマンドで検証します。ステージングと本番は同じ `.cloudflare/output` を使うため、検証する環境のビルドを直前に実行します。
+
+```sh
+npm run build:worker
+npm run test:worker
+npx cf deploy --prebuilt --dry-run
+```
+
+本番用の [ビルド処理](scripts/build-worker.mjs) が Worker と `dist/` をまとめ、Miniflare が配信時のレスポンスを検証します。公開後は [Content Site](https://isitagentready.com/blog.powdercrawl.com?profile=content) と [All Checks](https://isitagentready.com/blog.powdercrawl.com) で再測定できます。
 
 ## 素材
 

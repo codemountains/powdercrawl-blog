@@ -34,6 +34,7 @@ const imageAlt = cover
     <meta name="description" content={summary} />
     {(sampleMode || notFound || preview) && <meta name="robots" content="noindex" />}
     {!notFound && !preview && <link rel="canonical" href={canonical} />}
+    {!notFound && !preview && <link rel="alternate" type="text/markdown" href={new URL('index.md', canonical)} />}
     {showAlternates && (
       <>
         <link rel="alternate" hreflang={lang} href={canonical} />
