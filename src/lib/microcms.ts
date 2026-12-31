@@ -36,6 +36,10 @@ const englishCategories = new Map([
   ['開発ノート', 'Dev notes'],
 ]);
 
+function localizedCategory([name]: Post['category'], lang: Lang): Post['category'] {
+  return [lang === 'en' ? englishCategories.get(name) ?? name : name];
+}
+
 export function postsFromSets(sets: BlogSet[]): Post[] {
   const posts: Post[] = [];
   const seen = new Set<string>();
@@ -46,10 +50,9 @@ export function postsFromSets(sets: BlogSet[]): Post[] {
       if (!article) continue;
       if (seen.has(article.id)) throw new Error(`ブログ記事の参照が重複しています: ${article.id}`);
       seen.add(article.id);
-      const category = article.category[0];
       posts.push({
         ...article, setId: set.id, lang,
-        category: [lang === 'en' ? englishCategories.get(category) ?? category : category],
+        category: localizedCategory(article.category, lang),
       });
     }
   }
@@ -70,6 +73,57 @@ function clientFor(domain: string, apiKey: string, endpoint: string) {
     throw new Error('microCMS のサービス ID、API キー、エンドポイントを確認してください。');
   }
   return createClient({ serviceDomain: domain, apiKey });
+}
+
+// セットに紐づく前の下書きは記事の locale で表示言語を決める。未入力の項目も許容する。
+const draftSchema = referenceSchema.extend({
+  locale: z.array(z.enum(['ja_JP', 'en_US'])).max(1).nullish(),
+  publishedAt: articleSchema.shape.publishedAt.nullish(),
+  title: z.string().trim().nullish(),
+  description: z.string().trim().nullish(),
+  category: articleSchema.shape.category.or(z.tuple([])).nullish(),
+  eyecatch: articleSchema.shape.eyecatch.nullish(),
+  alt: articleSchema.shape.alt,
+  content: z.string().nullish(),
+}).transform(({ locale, category, title, description, content, ...article }) => {
+  const lang: Lang = locale?.[0] === 'en_US' ? 'en' : 'ja';
+  return {
+    ...article, lang,
+    title: title ?? '',
+    description: description ?? '',
+    content: content ?? '',
+    category: category?.length ? localizedCategory(category, lang) : undefined,
+  };
+});
+export type DraftPost = z.infer<typeof draftSchema>;
+
+export async function fetchDraft(
+  domain: string, apiKey: string, endpoint: string, query: URLSearchParams,
+): Promise<DraftPost | 400 | 404 | 502 | 503> {
+  const ids = query.getAll('id');
+  const keys = query.getAll('draftKey');
+  if (ids.length !== 1 || !articleSchema.shape.id.safeParse(ids[0]).success ||
+      keys.length !== 1 || !keys[0].trim()) return 400;
+
+  let client;
+  try {
+    client = clientFor(domain.trim(), apiKey.trim(), endpoint);
+  } catch {
+    return 503;
+  }
+
+  try {
+    const response = await client.getListDetail({
+      endpoint, contentId: ids[0],
+      queries: { draftKey: keys[0], depth: 0 },
+      customRequestInit: { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15_000) },
+    });
+    const draft = draftSchema.parse(response);
+    return draft.id === ids[0] ? draft : 502;
+  } catch (error) {
+    // SDK のエラーにはリクエストやレスポンスの詳細が含まれるため、ステータスだけを返す。
+    return isMicroCMSRequestError(error) && error.status === 404 ? 404 : 502;
+  }
 }
 
 export async function fetchFeaturedPostId(domain: string, apiKey: string, endpoint: string) {

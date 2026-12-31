@@ -1,16 +1,26 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
-    name: 'powdercrawl-blog',
-    workersDev: false,
+    ...(mode === 'staging' ? {
+      name: 'powdercrawl-blog-staging',
+      workersDev: true,
+      compatibilityFlags: ['nodejs_compat'],
+      env: {
+        MICROCMS_SERVICE_DOMAIN: bindings.secret(),
+        MICROCMS_API_KEY: bindings.secret(),
+      },
+    } : {
+      name: 'powdercrawl-blog',
+      workersDev: false,
+      assets: { notFoundHandling: '404-page' },
+    }),
     previewUrls: false,
     compatibilityDate: '2026-12-31',
-    assets: { notFoundHandling: '404-page' },
     observability: {
       enabled: true,
       traces: { enabled: true },
       redactQueryString: true,
     },
   },
-});
+}));

@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import samples from '../fixtures/blog-sets.json' with { type: 'json' };
 import { prepareArticle, searchRecord } from '../src/lib/article.ts';
-import { blogSetSchema, fetchFeaturedPostId, fetchPosts, postsFromSets } from '../src/lib/microcms.ts';
+import { blogSetSchema, fetchDraft, fetchFeaturedPostId, fetchPosts, postsFromSets } from '../src/lib/microcms.ts';
 
 const load = () => fetchPosts('example', 'test-key', 'blog-sets');
+const preview = (query = 'id=article&draftKey=draft') =>
+  fetchDraft('example', 'test-key', 'blogs', new URLSearchParams(query));
 const page = (contents, totalCount = contents.length) => Response.json({ contents, totalCount });
 
 test('サンプル全件が記事スキーマに一致し、記事IDが重複しない', () => {
@@ -37,6 +39,63 @@ test('管理用 locale に依存せず参照位置で言語を決め、各記事
 
 test('同じ記事の二重参照を検出する', () => {
   assert.throws(() => postsFromSets([samples[0], { id: 'other', blog_ja: samples[0].blog_ja }]), /重複/);
+});
+
+test('プレビューは記事IDと draftKey で下書きを直接取得し、記事の言語でカテゴリーを表示する', async t => {
+  const article = { ...samples[0].blog_ja, id: 'article', locale: ['en_US'], category: ['使い方'] };
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json(article));
+  const draft = await preview('id=article&draftKey=key%2B%26x&fields=title&depth=3');
+  assert.equal(request.mock.callCount(), 1);
+  const [input, options] = request.mock.calls[0].arguments;
+  const url = new URL(input);
+  assert.equal(url.origin + url.pathname, 'https://example.microcms.io/api/v1/blogs/article');
+  assert.deepEqual(Object.fromEntries(url.searchParams), { draftKey: 'key+&x', depth: '0' });
+  assert.equal(new Headers(options.headers).get('X-MICROCMS-API-KEY'), 'test-key');
+  assert.equal(options.cache, 'no-store');
+  assert.equal(options.redirect, 'error');
+  assert.ok(options.signal instanceof AbortSignal);
+  assert.equal(draft.lang, 'en');
+  assert.deepEqual(draft.category, ['Guides']);
+  assert.equal(draft.publishedAt, article.publishedAt);
+  assert.equal(draft.content, article.content);
+});
+
+test('新規下書きに公開日時や入力途中の項目がなくてもプレビューでき、公開時の検証は維持する', async t => {
+  const article = { id: 'article', locale: [], title: null, category: [], eyecatch: null };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(article));
+  const draft = await preview();
+  assert.deepEqual(draft, {
+    id: 'article', lang: 'ja', title: '', description: '', category: undefined, eyecatch: null, content: '',
+  });
+  assert.equal(blogSetSchema.safeParse({ id: 'set', blog_ja: article }).success, false);
+});
+
+test('IDや draftKey の不足・重複・不正、接続設定の不備があれば microCMS を呼ばない', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => page([]));
+  for (const query of [
+    'id=article', 'draftKey=draft', 'id=&draftKey=draft', 'id=article&draftKey=%20',
+    'id=../blogs&draftKey=draft', 'id=a&id=b&draftKey=draft', 'id=a&draftKey=x&draftKey=y',
+  ]) assert.equal(await preview(query), 400);
+  const query = new URLSearchParams('id=article&draftKey=draft');
+  assert.equal(await fetchDraft('', 'test-key', 'blogs', query), 503);
+  assert.equal(await fetchDraft('example', ' ', 'blogs', query), 503);
+  assert.equal(await fetchDraft('example', 'test-key', '../blogs', query), 503);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('対象のない下書きは404、API障害・不正なデータは詳細を含めず502を返す', async t => {
+  const responses = [
+    Response.json({ message: 'draft' }, { status: 404 }),
+    Response.json({ message: 'test-key' }, { status: 401 }),
+    Response.json({ id: 'different' }),
+    Response.json({ id: 'article', eyecatch: { url: 'javascript:alert(1)', width: 10, height: 10 } }),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!responses.length) throw new Error('test-key');
+    return responses.shift();
+  });
+  assert.equal(await preview(), 404);
+  for (let i = 0; i < 4; i++) assert.equal(await preview(), 502);
 });
 
 test('トップページのオブジェクトからおすすめ記事の参照IDだけを取得する', async t => {
