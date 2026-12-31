@@ -11,14 +11,22 @@ description: Powdercrawl Blog の microCMS コンテンツIDから、雪山の�
 
 コンテンツIDは日英各記事の `blogs.id`。公開URLの `/posts/{id}/` には `blog-sets` のセットIDが使われる。対象の記事IDが分からなければ確認する。
 
-1. microCMS MCP の `microcms_get_api_list` と `microcms_get_api_info` で記事API（通常は `blogs`）とフィールドを確認する。
+1. microCMS MCP の `microcms_get_api_list` と `microcms_get_api_info` で記事（`blogs`）とブログセット（`blog-sets`）の両方のAPIとフィールドを確認する。
 2. `microcms_get_content` で対象を1件取得する。
 
    ```json
-   {"endpoint":"blogs","contentId":"<コンテンツID>","fields":"id,title,category,locale","depth":0}
+   {"endpoint":"blogs","contentId":"<コンテンツID>","fields":"id,title","depth":0}
    ```
 
    下書き用の `draftKey` が提供されていれば取得時だけ追加し、出力や回答には含めない。取得に失敗した場合や返却IDが異なる場合は、記事を推測せず、IDや閲覧権限を確認する。
+
+3. カテゴリーを載せる場合は、`microcms_get_list` で記事IDを参照する公開セットを検索する。記事の `draftKey` は渡さない。
+
+   ```json
+   {"endpoint":"blog-sets","fields":"id,category,blog_ja,blog_en","filters":"blog_ja[equals]<コンテンツID>[or]blog_en[equals]<コンテンツID>","depth":0,"limit":2}
+   ```
+
+   対象のセットが1件で、`blog_ja.id` が記事IDと一致すれば日本語版、`blog_en.id` が一致すれば英語版とする。参照先や言語を特定できない場合はカテゴリーを省く。
 
 ## タイトルを決める
 
@@ -32,7 +40,7 @@ description: Powdercrawl Blog の microCMS コンテンツIDから、雪山の�
 
 記事タイトルが空でも、指定文言や省略の指示があれば進める。必要な文言が決まらない場合のみ確認する。タイトルの言語、記号、空白、英字の大小を守る。長い場合は意味の切れ目で `\n` を入れ、固有名詞や数値と単位を分断しない。
 
-描画用の `category` には記事の `category[0]` を文字列で渡す。英語版ではブログの表記に合わせ、使い方は `Guides`、雪の知識は `Snow science`、開発ノートは `Dev notes` とする。未設定の場合や「カテゴリーなし」「タイトルだけ」という指示がある場合は `category` を省く。`title` が `null` ならカテゴリーも表示しない。
+描画用の `category` にはブログセットの `category[0]` を文字列で渡す。英語版ではブログの表記に合わせ、アップデート情報は `Updates`、活用方法は `Guides`、開発ノートは `Dev notes`、スキーレポートは `Ski reports` とする。未設定の場合や「カテゴリーなし」「タイトルだけ」という指示がある場合は `category` を省く。`title` が `null` ならカテゴリーも表示しない。
 
 ## 画像を作成する
 
@@ -40,7 +48,7 @@ description: Powdercrawl Blog の microCMS コンテンツIDから、雪山の�
 
 ```sh
 node "$SKILL/scripts/render.mjs" <<'JSON'
-{"id":"find-powder-ja","title":"明日、どこで滑る？\nパウダーを探す3ステップ","category":"使い方"}
+{"id":"find-powder-ja","title":"明日、どこで滑る？\nパウダーを探す3ステップ","category":"活用方法"}
 JSON
 ```
 

@@ -25,18 +25,6 @@
       "required": true
     },
     {
-      "fieldId": "category",
-      "name": "カテゴリー",
-      "kind": "select",
-      "required": true,
-      "multipleSelect": false,
-      "selectItems": [
-        { "id": "pc-howto01", "value": "使い方" },
-        { "id": "pc-snow001", "value": "雪の知識" },
-        { "id": "pc-devlog1", "value": "開発ノート" }
-      ]
-    },
-    {
       "fieldId": "eyecatch",
       "name": "アイキャッチ画像",
       "kind": "media",

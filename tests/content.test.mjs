@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import samples from '../fixtures/blog-sets.json' with { type: 'json' };
+import blogSets from '../microcms/blog-sets.json' with { type: 'json' };
 import { prepareArticle, searchRecord } from '../src/lib/article.ts';
 import { blogSetSchema, fetchDraft, fetchFeaturedPostId, fetchPosts, postsFromSets } from '../src/lib/microcms.ts';
 
@@ -14,35 +15,61 @@ test('サンプル全件が記事スキーマに一致し、記事IDが重複し
   assert.equal(new Set(posts.map((post) => post.id)).size, posts.length);
 });
 
+test('ブログセットの全選択肢を日本語版と英語版のカテゴリーに反映する', () => {
+  const labels = {
+    アップデート情報: 'Updates',
+    活用方法: 'Guides',
+    開発ノート: 'Dev notes',
+    スキーレポート: 'Ski reports',
+  };
+  const field = blogSets.apiFields.find(field => field.fieldId === 'category');
+  assert.deepEqual(field.selectItems.map(item => item.value), Object.keys(labels));
+  for (const [ja, en] of Object.entries(labels)) {
+    const set = blogSetSchema.parse({ ...samples[0], category: [ja] });
+    const posts = postsFromSets([set]);
+    assert.deepEqual(posts.find(post => post.lang === 'ja').category, [ja]);
+    assert.deepEqual(posts.find(post => post.lang === 'en').category, [en]);
+  }
+});
+
+test('記事に旧フィールドがあってもセットには選択肢のうち1件が必須', () => {
+  const blog_ja = { ...samples[0].blog_ja, category: ['開発ノート'] };
+  for (const category of [undefined, null, [], ['使い方'], ['活用方法', '開発ノート']]) {
+    assert.equal(blogSetSchema.safeParse({ id: 'set', category, blog_ja }).success, false);
+  }
+});
+
 test('公開記事が0件でも取得に成功する', async t => {
   t.mock.method(globalThis, 'fetch', async () => page([]));
   assert.deepEqual(await load(), []);
 });
 
 test('管理用 locale に依存せず参照位置で言語を決め、各記事の公開日時で並べる', async t => {
-  const ja = { ...samples[0].blog_ja, locale: ['en_US'] };
+  const ja = { ...samples[0].blog_ja, locale: ['en_US'], category: ['開発ノート'] };
   const en = { ...samples[0].blog_en, locale: null, publishedAt: '2027-01-01T00:00:00Z' };
   const next = { ...samples[1].blog_ja, publishedAt: '2026-12-31T00:00:00Z' };
   t.mock.method(globalThis, 'fetch', async () => page([
-    { id: 'both', blog_ja: ja, blog_en: en },
-    { id: 'japanese', blog_ja: next },
-    { id: 'unpublished', blog_ja: null, blog_en: null },
+    { id: 'both', category: ['活用方法'], blog_ja: ja, blog_en: en },
+    { id: 'japanese', category: ['スキーレポート'], blog_ja: next },
+    { id: 'unpublished', category: ['開発ノート'], blog_ja: null, blog_en: null },
   ]));
   const posts = await load();
   assert.deepEqual(posts.map(({ setId, id, lang }) => [setId, id, lang]), [
     ['both', en.id, 'en'], ['japanese', next.id, 'ja'], ['both', ja.id, 'ja'],
   ]);
   assert.equal(posts[0].category[0], 'Guides');
-  assert.equal(posts[2].category[0], '使い方');
-  assert.equal(searchRecord(posts[0], '/en/posts/both/').language, 'en');
+  assert.equal(posts[2].category[0], '活用方法');
+  const record = searchRecord(posts[0], '/en/posts/both/');
+  assert.equal(record.language, 'en');
+  assert.equal(record.meta.category, 'Guides');
 });
 
 test('同じ記事の二重参照を検出する', () => {
-  assert.throws(() => postsFromSets([samples[0], { id: 'other', blog_ja: samples[0].blog_ja }]), /重複/);
+  assert.throws(() => postsFromSets([samples[0], { ...samples[0], id: 'other' }]), /重複/);
 });
 
-test('プレビューは記事IDと draftKey で下書きを直接取得し、記事の言語でカテゴリーを表示する', async t => {
-  const article = { ...samples[0].blog_ja, id: 'article', locale: ['en_US'], category: ['使い方'] };
+test('プレビューは記事IDと draftKey で下書きを直接取得し、記事側の旧カテゴリーを無視する', async t => {
+  const article = { ...samples[0].blog_ja, id: 'article', locale: ['en_US'], category: ['開発ノート'] };
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json(article));
   const draft = await preview('id=article&draftKey=key%2B%26x&fields=title&depth=3');
   assert.equal(request.mock.callCount(), 1);
@@ -55,19 +82,19 @@ test('プレビューは記事IDと draftKey で下書きを直接取得し、�
   assert.equal(options.redirect, 'error');
   assert.ok(options.signal instanceof AbortSignal);
   assert.equal(draft.lang, 'en');
-  assert.deepEqual(draft.category, ['Guides']);
+  assert.ok(!('category' in draft));
   assert.equal(draft.publishedAt, article.publishedAt);
   assert.equal(draft.content, article.content);
 });
 
 test('新規下書きに公開日時や入力途中の項目がなくてもプレビューでき、公開時の検証は維持する', async t => {
-  const article = { id: 'article', locale: [], title: null, category: [], eyecatch: null };
+  const article = { id: 'article', locale: [], title: null, eyecatch: null };
   t.mock.method(globalThis, 'fetch', async () => Response.json(article));
   const draft = await preview();
   assert.deepEqual(draft, {
-    id: 'article', lang: 'ja', title: '', description: '', category: undefined, eyecatch: null, content: '',
+    id: 'article', lang: 'ja', title: '', description: '', eyecatch: null, content: '',
   });
-  assert.equal(blogSetSchema.safeParse({ id: 'set', blog_ja: article }).success, false);
+  assert.equal(blogSetSchema.safeParse({ ...samples[0], blog_ja: article }).success, false);
 });
 
 test('IDや draftKey の不足・重複・不正、接続設定の不備があれば microCMS を呼ばない', async t => {
@@ -132,7 +159,7 @@ test('Pagefind用の記事は検索対象を正規化し、表示用のタイト
     ...samples[0].blog_ja,
     lang: 'ja',
     title: 'ＡＩと雪',
-    category: ['使い方'],
+    category: ['活用方法'],
     description: '白馬の降雪量',
     publishedAt: '2026-12-30T08:00:00+09:00',
     content: '<h2>Powdercrawl</h2><p>Open-Meteo</p><script>非表示</script>',
@@ -140,8 +167,8 @@ test('Pagefind用の記事は検索対象を正規化し、表示用のタイト
   assert.deepEqual(record, {
     url: '/posts/snow/',
     language: 'ja',
-    content: 'AIと雪 使い方 白馬の降雪量 Powdercrawl Open-Meteo',
-    meta: { title: 'ＡＩと雪', category: '使い方' },
+    content: 'AIと雪 活用方法 白馬の降雪量 Powdercrawl Open-Meteo',
+    meta: { title: 'ＡＩと雪', category: '活用方法' },
     sort: { date: '2026-12-29T23:00:00.000Z' },
   });
 });
@@ -153,7 +180,7 @@ test('各ページに認証と公開日降順を指定し、50件を超える記
     publishedAt: new Date(Date.UTC(2026, 11, 31 - i)).toISOString(),
   }));
   const sets = posts.map((blog_ja, i) => ({
-    id: `set-${i}`, blog_ja, blog_en: i === 0 ? samples[0].blog_en : null,
+    id: `set-${i}`, category: ['アップデート情報'], blog_ja, blog_en: i === 0 ? samples[0].blog_en : null,
   }));
   const offsets = [];
   const signals = new Set();
@@ -181,8 +208,8 @@ test('HTTPエラー、不正な記事、総件数に満たない空ページを�
   const pages = [
     Response.json({ message: 'Forbidden' }, { status: 403 }),
     page([{ ...samples[0], id: '../invalid' }]),
-    page([{ id: 'set', blog_ja: { id: '../invalid' } }]),
-    page([samples[0].blog_ja]),
+    page([{ ...samples[0], blog_ja: { id: '../invalid' } }]),
+    page([{ ...samples[0].blog_ja, category: ['活用方法'] }]),
     page([samples[0]], 2),
     page([], 2),
   ];

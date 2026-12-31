@@ -39,7 +39,7 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
       content: '<img src="https://images.microcms-assets.io/assets/body.png" width="1200" height="800">',
     });
     return Response.json({
-      id, locale: ['en_US'], title: 'Snow report', category: ['雪の知識'],
+      id, locale: ['en_US'], title: 'Snow report', category: ['開発ノート'],
       eyecatch: { url: 'https://example.com/snow.jpg', width: 800, height: 600 },
       content: '<h2>First</h2><p>Fresh powder</p><h2>Second</h2><script>unsafeScript()</script>',
     });
@@ -71,7 +71,7 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
   const en = await preview('id=snow&draftKey=test-draft-secret', 200);
   assert.match(en, /<html lang="en"/);
   assert.match(en, /Draft preview/);
-  assert.match(en, /Snow science/);
+  assert.doesNotMatch(en, /開発ノート|Dev notes/);
   assert.match(en, /<h1[^>]*>.*Snow report/);
   assert.match(en, /href="#section-1"/);
   assert.match(en, /src="https:\/\/example.com\/snow.jpg"/);
