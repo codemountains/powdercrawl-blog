@@ -1,5 +1,7 @@
+import type { GetStaticPathsOptions } from 'astro';
+import { listSlug, PAGE_SIZE } from './pagination';
 import { getSecret } from 'astro:env/server';
-import { blogSetSchema, fetchFeaturedPostId, fetchPosts, homepageSchema, postsFromSets, type Lang, type Post } from './microcms';
+import { blogSetSchema, categoryLabels, fetchFeaturedPostId, fetchPosts, homepageSchema, postsFromSets, type Lang, type Post } from './microcms';
 
 const domain = getSecret('MICROCMS_SERVICE_DOMAIN')?.trim();
 const apiKey = getSecret('MICROCMS_API_KEY')?.trim();
@@ -39,11 +41,34 @@ export const getListings = snapshot(async () => {
   const languages: Lang[] = all.some(post => post.lang === 'en') ? ['ja', 'en'] : ['ja'];
   return languages.map(lang => {
     const posts = all.filter(post => post.lang === lang);
+    const translated = new Set(all.filter(post => post.lang !== lang).map(post => post.setId));
     const featured = posts.find(post => post.setId === featuredId);
     const cards = featured ? posts.filter(post => post !== featured) : posts;
-    return { lang, posts, featured, cards };
+    return { lang, posts, featured, cards, translated };
   });
 });
+
+// HTML と Markdown で、おすすめ記事、カテゴリー、ページ境界を揃える。
+export function listPages({ paginate }: GetStaticPathsOptions, listings: Awaited<ReturnType<typeof getListings>>) {
+  return listings.flatMap(({ lang, posts, featured, cards }) => {
+    const groups = Map.groupBy(posts, post => post.category[0]);
+    const categories = categoryLabels[lang].filter(name => groups.has(name));
+
+    function pages(items: Post[], category?: string) {
+      return paginate(items, { pageSize: PAGE_SIZE }).map(({ props: { page } }) => ({
+        params: { page: listSlug(page.currentPage, category, lang) || undefined },
+        props: {
+          lang, page, category, categories, bilingual: listings.length > 1,
+          featured: !category && page.currentPage === 1 ? featured : undefined,
+        },
+      }));
+    }
+
+    const paths = pages(cards);
+    for (const [category, items] of groups) paths.push(...pages(items, category));
+    return paths;
+  });
+}
 
 export const title = 'Powdercrawl Blog';
 export const description = {

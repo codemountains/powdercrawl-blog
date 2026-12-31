@@ -26,9 +26,12 @@ const recent = (await getPosts()).filter(post => post.lang === lang).slice(0, 7)
   <button type="button" id="more" hidden>{en ? 'Show more' : 'さらに表示'}</button>
 </dialog>
 <script>
-  type Match = { data(): Promise<{ url: string; meta: { title: string; category: string } }> };
+  import { registerArticleSearch, type Match } from '../lib/webmcp';
+
+  const newest = { sort: { date: 'desc' } } as const;
   type Pagefind = {
-    debouncedSearch(query: string, options: { sort: { date: 'desc' } }, delay: number): Promise<{ results: Match[] } | null>;
+    search(query: string, options: typeof newest): Promise<{ results: Match[] }>;
+    debouncedSearch(query: string, options: typeof newest, delay: number): Promise<{ results: Match[] } | null>;
   };
 
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
@@ -41,9 +44,16 @@ const recent = (await getPosts()).filter(post => post.lang === lang).slice(0, 7)
   const list = dialog.querySelector<HTMLUListElement>('#matches')!;
   const more = dialog.querySelector<HTMLButtonElement>('#more')!;
   const script = '/pagefind/pagefind.js';
+  const loadPagefind = (): Promise<Pagefind> => import(/* @vite-ignore */ script);
   let request = 0;
   let pending: Promise<void> | undefined;
   let matches: Match[] = [];
+
+  // WebMCP は入力中の検索を中断せず、ダイアログや表示中のページも変更しない。
+  if (recent.childElementCount) {
+    registerArticleSearch(window, async query => (await loadPagefind()).search(query, newest))
+      .catch(() => { /* ブラウザーで登録が許可されなくても通常の検索は使える。 */ });
+  }
 
   // Pagefind loads the document fragment on data(), so only request the next batch.
   async function showMore(id: number) {
@@ -88,9 +98,9 @@ const recent = (await getPosts()).filter(post => post.lang === lang).slice(0, 7)
 
     status.textContent = en ? 'Searching…' : '検索中…';
     try {
-      const pagefind: Pagefind = await import(/* @vite-ignore */ script);
+      const pagefind = await loadPagefind();
       if (id !== request) return;
-      const result = await pagefind.debouncedSearch(query, { sort: { date: 'desc' } }, 120);
+      const result = await pagefind.debouncedSearch(query, newest, 120);
       if (!result || id !== request) return;
       matches = result.results;
       if (!matches.length) {

@@ -56,8 +56,11 @@ jobs:
           fi
           npm run build
 
-      - name: Prepare and validate Workers Static Assets
-        run: npx cf deploy ./dist --dry-run
+      - name: Prepare and validate the Worker and static assets
+        run: |
+          npm run build:worker
+          npm run test:worker
+          npx cf deploy --prebuilt --dry-run
 
       - name: Deploy to Cloudflare Workers
         if: github.ref == 'refs/heads/main'
