@@ -19,16 +19,43 @@ export const articleSchema = z.object({
 
 export type Post = z.infer<typeof articleSchema>;
 
+export const homepageSchema = z.object({
+  featuredPost: articleSchema.pick({ id: true }).nullish(),
+});
+
 const responseSchema = z.object({
   contents: articleSchema.array(),
   totalCount: z.number().int().nonnegative(),
 });
 
-export async function fetchPosts(domain: string, apiKey: string, endpoint: string) {
+function clientFor(domain: string, apiKey: string, endpoint: string) {
   if (!/^[a-z0-9-]+$/.test(domain) || !apiKey || !/^[a-z0-9_-]{3,32}$/.test(endpoint)) {
     throw new Error('microCMS のサービス ID、API キー、エンドポイントを確認してください。');
   }
-  const client = createClient({ serviceDomain: domain, apiKey });
+  return createClient({ serviceDomain: domain, apiKey });
+}
+
+export async function fetchFeaturedPostId(domain: string, apiKey: string, endpoint: string) {
+  const client = clientFor(domain, apiKey, endpoint);
+  try {
+    const response = await client.getObject({
+      endpoint,
+      queries: { fields: 'featuredPost', depth: 0 },
+      customRequestInit: { redirect: 'error', signal: AbortSignal.timeout(15_000) },
+    });
+    return homepageSchema.parse(response).featuredPost?.id;
+  } catch (error) {
+    if (isMicroCMSRequestError(error) && error.status) {
+      // トップページの設定がまだ公開されていない場合は一覧のみ表示する。
+      if (error.status === 404) return undefined;
+      throw new Error(`microCMS のトップページ設定の取得に失敗しました (HTTP ${error.status})`);
+    }
+    throw error;
+  }
+}
+
+export async function fetchPosts(domain: string, apiKey: string, endpoint: string) {
+  const client = clientFor(domain, apiKey, endpoint);
   const posts: Post[] = [];
   // ページごとにタイムアウトを設定し、途中で空ページが返った場合も検知する。
   do {

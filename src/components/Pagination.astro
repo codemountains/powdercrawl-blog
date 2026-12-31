@@ -1,0 +1,57 @@
+---
+import Icon from './Icon.astro';
+import { listPath, pageNumbers } from '../lib/pagination';
+
+interface Props { current: number; last: number; category?: string }
+const { current, last, category } = Astro.props;
+const href = (page: number) => listPath(page, category);
+---
+<nav aria-label="記事一覧のページ送り">
+  {current > 1 && (
+    <a rel="prev" href={href(current - 1)} aria-label="前のページ">
+      <Icon name="back" size={18} />前へ
+    </a>
+  )}
+  <div class="numbers">
+    {pageNumbers(current, last).map(number => (
+      typeof number === 'string' ? <span aria-hidden="true">{number}</span>
+        : number === current ? <span aria-current="page">{number}<span class="total"> / {last}</span></span>
+        : <a href={href(number)} aria-label={`${number}ページ目`}>{number}</a>
+    ))}
+  </div>
+  {current < last && (
+    <a rel="next" href={href(current + 1)} aria-label="次のページ">
+      次へ<Icon name="arrow" size={18} />
+    </a>
+  )}
+</nav>
+<style>
+  nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+    border-top: 1px solid var(--line);
+    padding-top: 1.5rem;
+    font-size: .9375rem;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  .numbers { grid-column: 2; grid-row: 1; }
+  .numbers, a, span { display: flex; align-items: center; justify-content: center; gap: .375rem; }
+  a, span { min-height: 2.75rem; }
+  a[rel] { color: var(--accent); }
+  a[rel]:hover { text-decoration: underline; }
+  a[rel="prev"] { justify-self: start; }
+  a[rel="next"] { grid-column: 3; justify-self: end; }
+  .numbers a, .numbers [aria-current] { min-width: 2.75rem; padding-inline: .5rem; border-radius: .5rem; }
+  .numbers a:hover { background: var(--ice); }
+  .numbers [aria-current] { color: var(--paper); background: var(--accent); }
+  span[aria-hidden] { color: var(--muted); }
+  .total { display: none; }
+  @media (max-width: 38rem) {
+    .numbers > :not([aria-current]) { display: none; }
+    .numbers [aria-current] { color: inherit; background: none; }
+    .total { display: inline; min-height: auto; }
+  }
+</style>

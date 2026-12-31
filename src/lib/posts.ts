@@ -1,8 +1,9 @@
-import { articleSchema, fetchPosts, type Post } from './microcms';
+import { articleSchema, fetchFeaturedPostId, fetchPosts, homepageSchema, type Post } from './microcms';
 
 const domain = import.meta.env.MICROCMS_SERVICE_DOMAIN?.trim();
 const apiKey = import.meta.env.MICROCMS_API_KEY?.trim();
 const endpoint = import.meta.env.MICROCMS_ENDPOINT?.trim() || 'blogs';
+const homepageEndpoint = import.meta.env.MICROCMS_HOMEPAGE_ENDPOINT?.trim() || 'homepage';
 export const sampleMode = !domain && !apiKey;
 
 async function loadPosts() {
@@ -14,12 +15,30 @@ async function loadPosts() {
   return fetchPosts(domain ?? '', apiKey ?? '', endpoint);
 }
 
-// Use one snapshot for the index, article pages, search and feeds in each static build.
-let snapshot: Promise<Post[]> | undefined;
-export function getPosts() {
-  if (import.meta.env.DEV && !sampleMode) return loadPosts();
-  return snapshot ??= loadPosts();
+async function loadFeaturedPostId() {
+  if (sampleMode) {
+    const { default: homepage } = await import('../../fixtures/homepage.json');
+    return homepageSchema.parse(homepage).featuredPost?.id;
+  }
+  return fetchFeaturedPostId(domain ?? '', apiKey ?? '', homepageEndpoint);
 }
+
+// 一覧、記事詳細、検索、RSS で同じビルド時のデータを使う。
+function snapshot<T>(load: () => Promise<T>) {
+  let cached: Promise<T> | undefined;
+  return () => {
+    if (import.meta.env.DEV && !sampleMode) return load();
+    return cached ??= load();
+  };
+}
+
+export const getPosts = snapshot(loadPosts);
+export const getPostListing = snapshot(async () => {
+  const [posts, featuredId] = await Promise.all([getPosts(), loadFeaturedPostId()]);
+  const featured = posts.find(post => post.id === featuredId);
+  const cards = featured ? posts.filter(post => post.id !== featured.id) : posts;
+  return { posts, featured, cards };
+});
 
 export const title = 'Powdercrawl Blog';
 export const description = 'スキーやスノーボードで次に滑る場所を探す人へ。雪のデータの読み方、Powdercrawl の使い方や開発の裏側をお届けします。';

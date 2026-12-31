@@ -13,23 +13,24 @@ npm run dev
 
 [http://localhost:4321/](http://localhost:4321/) を開いてください。サーバーの状態確認は `npm run dev -- status`、停止は `npm run dev -- stop` です。
 
-サービス ID と API キーが両方とも空なら、[サンプル7記事](fixtures/posts.json) と [挿絵](src/assets/) を使います。日付と記事は表示確認用です。サンプルのビルドには `noindex` とクロール拒否を設定しています。公開用には以下の接続設定を行ってください。
+サービス ID と API キーが両方とも空なら、[サンプル7記事](fixtures/posts.json) と [挿絵](src/assets/) を使います。[トップページのサンプル設定](fixtures/homepage.json) の `featuredPost.id` でおすすめ記事を指定できます。日付と記事は表示確認用です。サンプルのビルドには `noindex` とクロール拒否を設定しています。公開用には以下の接続設定を行ってください。
 
 ## ブログ専用の microCMS に接続する
 
-1. ブログ用サービスでリスト形式の API を作成し、エンドポイントを `blogs` にします。スキーマの定義画面で [microcms/blogs.json](microcms/blogs.json) をインポートしてください。[microCMS のインポート手順](https://document.microcms.io/manual/export-and-import-api-schema)も参照できます。
-2. [Get API](https://document.microcms.io/content-api/get-list-contents) でブログの公開済み記事だけを取得できるキーを用意します。書き込みや下書き全取得の権限は不要です。
+1. 新しいサービスを使う場合は、リスト形式の `blogs` に [microcms/blogs.json](microcms/blogs.json) を、続いてオブジェクト形式の `homepage` に [microcms/homepage.json](microcms/homepage.json) を[インポート](https://document.microcms.io/manual/export-and-import-api-schema)します。記事 API の名前を変える場合は、`homepage` の参照先 `referencedApiEndpoint` も合わせます。
+2. 両方の API の公開コンテンツを GET できるキーを用意します。書き込みや下書き全取得の権限は不要です。
 3. `.env.example` を `.env` にコピーし、以下を入力して開発サーバーを再起動します。API キーはサーバー専用です。リポジトリやブラウザー用の環境変数に含めないでください。
 
 | 環境変数 | 値 |
 | --- | --- |
 | `MICROCMS_SERVICE_DOMAIN` | `xxxxx.microcms.io` の `xxxxx` 部分 |
 | `MICROCMS_API_KEY` | ブログ用の読み取りキー |
-| `MICROCMS_ENDPOINT` | エンドポイント名。初期値は `blogs` |
+| `MICROCMS_ENDPOINT` | 記事のエンドポイント名。初期値は `blogs` |
+| `MICROCMS_HOMEPAGE_ENDPOINT` | トップページ設定のエンドポイント名。初期値は `homepage` |
 
 公式 SDK `microcms-js-sdk` の `getList()` で公開記事を新しい順に50件ずつ取得し、Zod で記事の形式を検証します。タイムアウトは1リクエストあたり15秒です。
 
-接続後に公開記事が0件なら、準備中の案内を表示します。接続情報が片方だけの場合、API エラー時、記事の形式がスキーマと合わない場合、総件数に達する前に空のページが返った場合は処理を止めます。
+接続後に公開記事が0件なら、準備中の案内を表示します。トップページ設定の [HTTP 404](https://document.microcms.io/content-api/api-error-response) は未設定として扱います。接続情報が片方だけの場合、その他の API エラー時、データの形式がスキーマと合わない場合、総件数に達する前に空のページが返った場合は処理を止めます。
 
 ## 記事の編集と反映
 
@@ -38,13 +39,21 @@ npm run dev
 | フィールド | 用途 |
 | --- | --- |
 | `title` | 記事のタイトル |
-| `description` | 一覧の最新記事と共有時の説明文 |
+| `description` | おすすめ記事と共有時の説明文 |
 | `category` | 使い方、雪の知識、開発ノートから1つ選択 |
 | `eyecatch` | 一覧と本文で使う画像。横長の 3:2 を推奨 |
 | `alt` | 画像の代替テキスト。装飾用なら空欄 |
 | `content` | リッチエディタの本文。見出し2が2つ以上あると目次を生成 |
 
-公開日時の新しい順に並べ、先頭の1件をトップに大きく表示します。日付は日本時間です。静的サイトなので、公開・修正・非公開の変更を配信先に反映するには、同じ環境変数で再ビルドし、生成された `dist/` を再配信します。公開環境の自動更新は未設定です。
+### トップページのおすすめ記事
+
+microCMS の「トップページ」から「おすすめ記事」(`featuredPost`) を開き、公開済みの記事を1件選んで設定を公開します。[コンテンツ参照](https://document.microcms.io/manual/relation)で選んだ記事の ID を `getObject()` で取得し、公開記事と照合します。
+
+トップ `/` の上部におすすめ記事を大きく表示し、その下には残りの記事を新着順に最大12件並べます。続きは `/page/2/` から12件ずつ表示します。設定が未公開の場合や選んだ記事が公開一覧にない場合は、おすすめ枠を隠して全記事を新着順に並べます。
+
+カテゴリー別の一覧、検索、RSS にはおすすめ記事も含めます。カテゴリー別の一覧は `/category/使い方/`、`/category/使い方/page/2/` のように12件ずつ生成します。日付は日本時間です。
+
+記事やおすすめ設定の変更を配信先に反映するには、同じ環境変数で再ビルドし、生成された `dist/` を再配信します。公開環境の自動更新は未設定です。
 
 ## RSS とサイトマップ
 
@@ -66,7 +75,7 @@ npm run build
 npm run preview
 ```
 
-テストではローカルのデータで API のページ分割、エラー時の処理、本文の HTML 制限と目次を確認します。
+テストではローカルのデータで API のページ分割、エラー時の処理、本文の HTML 制限と目次を確認します。また、一時ディレクトリで25件のテスト記事をビルドし、記事一覧とカテゴリー別のページ分割を検証します。
 
 ## 素材
 

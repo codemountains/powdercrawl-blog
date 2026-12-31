@@ -1,0 +1,148 @@
+---
+import type { GetStaticPathsOptions, Page } from 'astro';
+import Layout from '../layouts/Layout.astro';
+import Meta from '../components/Meta.astro';
+import Icon from '../components/Icon.astro';
+import Card from '../components/Card.astro';
+import Cover from '../components/Cover.astro';
+import Pagination from '../components/Pagination.astro';
+import type { Post } from '../lib/microcms';
+import { listPath, listSlug, PAGE_SIZE } from '../lib/pagination';
+import { getPostListing, postPath, title } from '../lib/posts';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const { posts, featured, cards } = await getPostListing();
+  const groups = Map.groupBy(posts, post => post.category[0]);
+  const categories = [...groups.keys()];
+
+  function pages(items: Post[], category?: string) {
+    return paginate(items, { pageSize: PAGE_SIZE }).map(({ props: { page } }) => ({
+      params: { page: listSlug(page.currentPage, category) || undefined },
+      props: { page, category, categories, featured: !category && page.currentPage === 1 ? featured : undefined },
+    }));
+  }
+
+  const paths = pages(cards);
+  for (const [category, items] of groups) paths.push(...pages(items, category));
+  return paths;
+}
+
+interface Props { page: Page<Post>; category?: string; categories: string[]; featured?: Post }
+const { page, category, categories, featured } = Astro.props;
+const { currentPage, lastPage, data } = page;
+const home = !category && currentPage === 1;
+const heading = category ? `${category}の記事一覧` : '記事一覧';
+const pageTitle = currentPage > 1 ? `${heading}（${currentPage}ページ目）` : heading;
+---
+<Layout pageTitle={home ? undefined : pageTitle}>
+  <h1 class="sr-only">{home ? title : pageTitle}</h1>
+  {featured && (
+    <article aria-label="おすすめ記事">
+      <a class="featured" href={postPath(featured)} aria-label={featured.title}>
+        <Cover post={featured} kind="feature" />
+        <div class="intro">
+          <div class="intro-meta"><strong>おすすめ記事</strong><Meta post={featured} /></div>
+          <h2>{featured.title.split(/(?<=[？！。])\s+/).map(phrase => <span>{phrase}</span>)}</h2>
+          <p>{featured.description}</p>
+          <span class="text-link">記事を読む<Icon name="arrow" size={21} /></span>
+        </div>
+      </a>
+    </article>
+  )}
+  {!featured && !page.total && <div class="empty"><h2>{title}</h2><p>記事はただいま準備中です。</p></div>}
+
+  {data.length > 0 && (
+    <section id="articles" aria-labelledby="list-title">
+      <div class="list-head">
+        <h2 id="list-title">記事一覧</h2>
+        {(categories.length > 1 || category) && (
+          <nav class="filters" aria-label="カテゴリーで絞り込む">
+            <a aria-current={!category ? 'true' : undefined} href="/">すべて</a>
+            {categories.map(name => (
+              <a aria-current={category === name ? 'true' : undefined} href={listPath(1, name)} data-filter={name}>{name}</a>
+            ))}
+          </nav>
+        )}
+      </div>
+      <div class="grid">
+        {data.map(post => <Card post={post} />)}
+      </div>
+      {lastPage > 1 && <Pagination current={currentPage} last={lastPage} category={category} />}
+    </section>
+  )}
+</Layout>
+<script>
+  // 以前の /?category=... へのリンクも該当カテゴリーの先頭で開く。
+  const category = new URLSearchParams(location.search).get('category');
+  if (category && location.pathname === '/') {
+    const links = document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
+    const match = Array.from(links).find(link => link.dataset.filter === category);
+    if (match) location.replace(match.href);
+  }
+</script>
+<style>
+  .featured {
+    display: grid;
+    grid-template-columns: 54% 1fr;
+    gap: clamp(2rem, 4.2vw, 3.5rem);
+    align-items: center;
+    border-radius: 1rem;
+  }
+  .intro-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; }
+  .intro-meta strong { font-size: .875rem; color: var(--deep); }
+  .intro h2 {
+    margin-top: 1rem;
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    line-height: 1.48;
+    letter-spacing: -.025em;
+    text-wrap: pretty;
+  }
+  .intro h2 span { display: block; }
+  .intro p {
+    color: var(--secondary);
+    font-size: 1rem;
+    line-height: 1.95;
+    margin-block: 1rem 1.65rem;
+  }
+  .featured:hover .text-link { text-decoration: underline; }
+  article + #articles { margin-top: clamp(3rem, 5vw, 4rem); }
+  .list-head, .filters { display: flex; align-items: center; gap: 1rem; }
+  .list-head { justify-content: space-between; border-bottom: 1px solid var(--line); }
+  .list-head h2 { font-size: 1.5rem; padding-bottom: 1rem; }
+  .filters { gap: clamp(1.5rem, 2.7vw, 2.25rem); align-self: stretch; }
+  .filters a { position: relative; height: 100%; padding: .25rem .1rem 1.25rem; font-size: .9375rem; color: var(--muted); font-weight: 500; }
+  .filters a[aria-current], .filters a:hover { color: var(--accent); }
+  .filters a[aria-current] { font-weight: 600; }
+  .filters a[aria-current]::after {
+    content: ''; position: absolute; inset: auto 0 -1px; background: var(--accent); height: 2px;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.75rem clamp(1.25rem, 2.2vw, 1.875rem);
+    margin-top: 2rem;
+  }
+  .empty { text-align: center; margin: 8rem auto; }
+  .empty p { margin-top: 1rem; }
+  @media (min-width: 50rem) and (max-width: 61.99rem) {
+    .featured { grid-template-columns: 49% 1fr; }
+    .intro p { font-size: .9375rem; margin-block: .75rem 1rem; line-height: 1.8; }
+    .intro h2 { margin-top: .75rem; }
+  }
+  @media (max-width: 56rem) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 49.99rem) {
+    .featured { grid-template-columns: 100%; gap: 1.5rem; }
+    .intro h2 { font-size: clamp(1.5rem, 5vw, 2rem); margin-top: .7rem; }
+    .intro p { margin-block: .8rem 1.2rem; line-height: 1.85; }
+  }
+  @media (max-width: 38rem) {
+    .list-head { flex-direction: column; align-items: start; gap: .8rem; }
+    .list-head h2 { font-size: 1.3rem; padding: 0; }
+    .filters { justify-content: space-between; gap: .2rem .5rem; flex-wrap: wrap; }
+    .filters a { font-size: .875rem; padding-block: .5rem .9rem; height: auto; }
+    .intro p { font-size: .9375rem; }
+    .grid { grid-template-columns: 100%; margin-top: 1.5rem; gap: 2rem; }
+    article + #articles { margin-top: 2.4rem; }
+  }
+</style>

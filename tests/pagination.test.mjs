@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import samples from '../fixtures/posts.json' with { type: 'json' };
+import { listPath, pageNumbers } from '../src/lib/pagination.ts';
+
+test('ページ番号は先頭、現在地とその前後、末尾を残して省略する', () => {
+  assert.deepEqual(pageNumbers(2, 3), [1, 2, 3]);
+  assert.deepEqual(pageNumbers(1, 10), [1, 2, 3, 4, 5, '…', 10]);
+  assert.deepEqual(pageNumbers(5, 10), [1, '…', 4, 5, 6, '…', 10]);
+  assert.deepEqual(pageNumbers(10, 10), [1, '…', 6, 7, 8, 9, 10]);
+});
+
+test('カテゴリーに区切り文字を含んでも URL の階層が変わらない', () => {
+  assert.match(listPath(2, '雪/気温'), /^\/category\/[\w~-]+\/page\/2\/$/);
+});
+
+function buildBlog(t, homepage) {
+  const root = mkdtempSync(join(tmpdir(), 'powdercrawl-pagination-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync('src', join(root, 'src'), { recursive: true });
+  cpSync('astro.config.mjs', join(root, 'astro.config.mjs'));
+  symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'junction');
+  const posts = Array.from({ length: 25 }, (_, i) => ({
+    ...samples[0],
+    id: `post-${i + 1}`,
+    category: [i < 13 ? '使い方' : '雪の知識'],
+    publishedAt: new Date(Date.UTC(2026, 11, 31 - i)).toISOString(),
+  }));
+  mkdirSync(join(root, 'fixtures'));
+  writeFileSync(join(root, 'fixtures/posts.json'), JSON.stringify(posts));
+  writeFileSync(join(root, 'fixtures/homepage.json'), JSON.stringify(homepage));
+  execFileSync(process.execPath, [resolve('node_modules/astro/bin/astro.mjs'), 'build', '--silent'], {
+    cwd: root,
+    env: { ...process.env, MICROCMS_SERVICE_DOMAIN: '', MICROCMS_API_KEY: '' },
+    stdio: 'pipe',
+  });
+
+  const read = path => readFileSync(join(root, 'dist', path), 'utf8');
+  const html = path => read(join(path, 'index.html'));
+  function checkPage(path, expected) {
+    const main = html(path).match(/<main[\s\S]*?<\/main>/)[0];
+    const ids = Array.from(main.matchAll(/href="\/posts\/([^/]+)\/"/g), match => match[1]);
+    assert.deepEqual(ids, expected.map(post => post.id), path);
+    return main;
+  }
+  return { posts, read, html, checkPage };
+}
+
+test('13番目の記事をおすすめに選ぶと、残り24件を12件ずつ表示する', t => {
+  const { posts, read, html, checkPage } = buildBlog(t, { featuredPost: { id: 'post-13' } });
+  const first = checkPage('/', [posts[12], ...posts.slice(0, 12)]);
+  const second = checkPage('/page/2/', posts.slice(13));
+  assert.match(first, /class="featured"/);
+  assert.doesNotMatch(first, /rel="prev"/);
+  assert.match(first, /rel="next" href="\/page\/2\/"/);
+  assert.doesNotMatch(second, /class="featured"/);
+  assert.match(second, /rel="prev" href="\/"/);
+  assert.doesNotMatch(second, /rel="next"/);
+  assert.match(html('/posts/post-13/'), /class="back" href="\/"/);
+  assert.match(html('/posts/post-25/'), /class="back" href="\/page\/2\/"/);
+
+  const category = checkPage('/category/使い方/', posts.slice(0, 12));
+  assert.match(category, /rel="next" href="\/category\/使い方\/page\/2\/"/);
+  checkPage('/category/使い方/page/2/', posts.slice(12, 13));
+  const single = checkPage('/category/雪の知識/', posts.slice(13));
+  assert.doesNotMatch(single, /記事一覧のページ送り/);
+  assert.match(read('rss.xml'), /\/posts\/post-13\/<\/link>/);
+  assert.equal(JSON.parse(read('pagefind/pagefind-entry.json')).languages.ja.page_count, posts.length);
+});
+
+for (const [label, homepage] of [
+  ['未設定である', {}],
+  ['公開記事に存在しない', { featuredPost: { id: 'missing' } }],
+]) {
+  test(`おすすめが${label}場合は、全25件を新着順に12件ずつ表示する`, t => {
+    const { posts, html, checkPage } = buildBlog(t, homepage);
+    const first = checkPage('/', posts.slice(0, 12));
+    const second = checkPage('/page/2/', posts.slice(12, 24));
+    const last = checkPage('/page/3/', posts.slice(24));
+    assert.doesNotMatch(first, /class="featured"/);
+    assert.match(second, /rel="next" href="\/page\/3\/"/);
+    assert.doesNotMatch(last, /rel="next"/);
+    assert.match(html('/posts/post-25/'), /class="back" href="\/page\/3\/"/);
+  });
+}
