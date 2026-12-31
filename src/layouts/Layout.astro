@@ -92,12 +92,12 @@ const imageAlt = cover
     <main class="frame" id="main"><slot /></main>
     <footer>
       <div class="frame foot">
-        <span>© {new Date().getFullYear()} Powdercrawl</span>
         <nav aria-label={en ? 'Footer' : 'フッター'}>
           <a href="https://powdercrawl.com/docs">{en ? 'How to use Powdercrawl' : 'Powdercrawl の使い方'}</a>
           <a href="https://powdercrawl.com/privacy#contact">{en ? 'Contact' : 'お問い合わせ'}</a>
           <a href={feed}><Icon name="rss" size={15} />RSS</a>
         </nav>
+        <span>© {new Date().getFullYear()} Powdercrawl</span>
         <ThemeSwitcher lang={lang} />
       </div>
     </footer>
@@ -121,11 +121,8 @@ const imageAlt = cover
   .to-main:hover { color: var(--accent); }
   footer { border-top: 1px solid var(--line); padding-block: 2.25rem; color: var(--muted); font-size: .875rem; }
   .foot, .foot nav { flex-wrap: wrap; gap: 1.5rem; }
-  .foot nav { margin-left: auto; }
+  .foot nav { flex-basis: 100%; justify-content: flex-end; }
   .foot a { font-size: .875rem; }
-  @media (max-width: 46rem) {
-    .foot nav { order: -1; flex-basis: 100%; }
-  }
   @media (max-width: 38rem) {
     .bar-inner { min-height: 4.25rem; }
     .brand { font-size: 1.22rem; }
