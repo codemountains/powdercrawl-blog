@@ -13,3 +13,7 @@ dist-staging/
 
 .playwright-cli/
 output/
+*.[gG][pP][xX]
+*.geojson
+!fixtures/routes/sample.gpx
+!fixtures/routes/20270115-hakuba-a8f32c.geojson

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Powdercrawl sample" xmlns="http://www.topografix.com/GPX/1/1">
+  <!-- 表示テスト用の架空の軌跡。実在のコースや通行可能な道を示すものではありません。 -->
+  <trk><trkseg>
+    <trkpt lat="36.69984" lon="137.81289"><ele>820</ele><time>2027-01-15T00:00:00Z</time></trkpt>
+    <trkpt lat="36.69901" lon="137.80291"><ele>1048</ele><time>2027-01-15T00:03:00Z</time></trkpt>
+    <trkpt lat="36.69821" lon="137.79314"><ele>1254</ele><time>2027-01-15T00:06:00Z</time></trkpt>
+    <trkpt lat="36.69730" lon="137.78261"><ele>1420</ele><time>2027-01-15T00:10:00Z</time></trkpt>
+    <trkpt lat="36.69736" lon="137.78102"><ele>1490</ele><time>2027-01-15T00:11:00Z</time></trkpt>
+    <trkpt lat="36.69410" lon="137.77591"><ele>1657</ele><time>2027-01-15T00:14:00Z</time></trkpt>
+    <trkpt lat="36.69111" lon="137.77138"><ele>1820</ele><time>2027-01-15T00:17:00Z</time></trkpt>
+    <trkpt lat="36.69154" lon="137.77320"><ele>1781</ele><time>2027-01-15T00:17:28Z</time></trkpt>
+    <trkpt lat="36.69135" lon="137.77426"><ele>1758</ele><time>2027-01-15T00:17:50Z</time></trkpt>
+    <trkpt lat="36.69263" lon="137.77480"><ele>1724</ele><time>2027-01-15T00:18:10Z</time></trkpt>
+    <trkpt lat="36.69319" lon="137.77670"><ele>1698</ele><time>2027-01-15T00:18:43Z</time></trkpt>
+    <trkpt lat="36.69435" lon="137.77661"><ele>1624</ele><time>2027-01-15T00:19:04Z</time></trkpt>
+    <trkpt lat="36.69407" lon="137.77880"><ele>1572</ele><time>2027-01-15T00:19:32Z</time></trkpt>
+    <trkpt lat="36.69545" lon="137.78006"><ele>1518</ele><time>2027-01-15T00:20:00Z</time></trkpt>
+    <trkpt lat="36.69669" lon="137.78317"><ele>1410</ele><time>2027-01-15T00:21:00Z</time></trkpt>
+    <trkpt lat="36.69602" lon="137.78465"><ele>1374</ele><time>2027-01-15T00:21:25Z</time></trkpt>
+    <trkpt lat="36.69690" lon="137.78727"><ele>1322</ele><time>2027-01-15T00:22:00Z</time></trkpt>
+    <trkpt lat="36.69682" lon="137.78894"><ele>1284</ele><time>2027-01-15T00:22:30Z</time></trkpt>
+    <trkpt lat="36.69777" lon="137.79098"><ele>1261</ele><time>2027-01-15T00:23:00Z</time></trkpt>
+    <trkpt lat="36.69909" lon="137.79134"><ele>1220</ele><time>2027-01-15T00:23:30Z</time></trkpt>
+    <trkpt lat="36.70118" lon="137.79454"><ele>1175</ele><time>2027-01-15T00:24:12Z</time></trkpt>
+    <trkpt lat="36.70344" lon="137.79589"><ele>1123</ele><time>2027-01-15T00:25:00Z</time></trkpt>
+    <trkpt lat="36.70414" lon="137.79827"><ele>1067</ele><time>2027-01-15T00:25:32Z</time></trkpt>
+    <trkpt lat="36.70586" lon="137.79983"><ele>1018</ele><time>2027-01-15T00:26:18Z</time></trkpt>
+    <trkpt lat="36.70658" lon="137.80341"><ele>970</ele><time>2027-01-15T00:27:01Z</time></trkpt>
+    <trkpt lat="36.70596" lon="137.80588"><ele>932</ele><time>2027-01-15T00:27:30Z</time></trkpt>
+    <trkpt lat="36.70665" lon="137.80773"><ele>890</ele><time>2027-01-15T00:28:10Z</time></trkpt>
+    <trkpt lat="36.70592" lon="137.80924"><ele>847</ele><time>2027-01-15T00:28:50Z</time></trkpt>
+    <trkpt lat="36.70497" lon="137.81271"><ele>801</ele><time>2027-01-15T00:29:30Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

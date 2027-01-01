@@ -1,0 +1,59 @@
+---
+import type { RouteMapOptions } from '../lib/map/create-map';
+import mapStyles from '../lib/map/map.css?url';
+type Props = RouteMapOptions;
+const { lang, url, camera, bounds } = Astro.props;
+const en = lang === 'en';
+---
+<link rel="stylesheet" href={mapStyles} />
+<div class="route-viewer">
+  <div class="route-heading">
+    <h2 id="ski-route-heading">{en ? 'Ski route' : '滑走ルート'}</h2>
+  </div>
+  <div class="route-map needs-js" data-route-map={JSON.stringify({ lang, url, camera, bounds })}
+       data-loading={en ? 'Loading map…' : '地図を読み込み中…'}></div>
+</div>
+<noscript>{en ? 'Enable JavaScript to view the map.' : '地図を表示するには JavaScript を有効にしてください。'}</noscript>
+<script>
+  import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+  async function initialize(container: HTMLElement) {
+    try {
+      const { createMap } = await import('../lib/map/create-map');
+      createMap(container, JSON.parse(container.dataset.routeMap!), workerUrl);
+    } catch {
+      // WebGL や地図のモジュールが利用できない場合も、統計と本文はそのまま読める。
+      container.textContent = document.documentElement.lang === 'en'
+        ? 'Map unavailable. Try a browser that supports WebGL 2.'
+        : '地図を表示できません。WebGL 2 対応のブラウザーでお試しください。';
+      container.setAttribute('role', 'status');
+    }
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) {
+      if (isIntersecting && target instanceof HTMLElement) {
+        observer.unobserve(target);
+        void initialize(target);
+      }
+    }
+  }, { rootMargin: '240px' });
+  document.querySelectorAll('[data-route-map]').forEach(container => observer.observe(container));
+</script>
+<style>
+  h2 { font-size: 1.3rem; }
+  .route-map {
+    height: clamp(20rem, 60vw, 26.25rem);
+    background: var(--ice);
+    border-radius: .75rem;
+  }
+  .route-map:empty::before { content: attr(data-loading); }
+  .route-map:empty, .route-map[role=status] {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--secondary);
+    font-size: .9rem;
+    padding-inline: 1rem;
+  }
+</style>

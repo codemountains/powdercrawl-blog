@@ -1,6 +1,9 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Article from '../../../components/Article.astro';
+import RouteMap from '../../../components/RouteMap.astro';
+import RouteStats from '../../../components/RouteStats.astro';
+import { getRoute } from '../../../lib/routes/load';
 import Card from '../../../components/Card.astro';
 import { listPath, PAGE_SIZE } from '../../../lib/pagination';
 import { getListings } from '../../../lib/posts';
@@ -24,9 +27,19 @@ export async function getStaticPaths() {
 interface Props { post: Post; related: Post[]; listUrl: string; bilingual: boolean }
 const { post, related, listUrl, bilingual } = Astro.props;
 const en = post.lang === 'en';
+const route = post.routeId ? await getRoute(post.routeId) : undefined;
 ---
 <Layout post={post} lang={post.lang} bilingual={bilingual}>
-  <Article post={post} listUrl={listUrl} />
+  <Article post={post} listUrl={listUrl}>
+    <Fragment slot="route">
+      {route && (
+        <section class="ski-route" aria-labelledby="ski-route-heading">
+          <RouteMap lang={post.lang} url={route.url} camera={route.camera} bounds={route.bounds} />
+          <RouteStats lang={post.lang} stats={route.stats} />
+        </section>
+      )}
+    </Fragment>
+  </Article>
   {related.length > 0 && (
     <section class="related">
       <h2>{en ? 'Related articles' : 'あわせて読みたい'}</h2>
@@ -35,6 +48,7 @@ const en = post.lang === 'en';
   )}
 </Layout>
 <style>
+  .ski-route { grid-column: 1; min-width: 0; }
   .related { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 2.5rem; }
   .related h2 { margin-bottom: 1.5rem; font-size: 1.4rem; }
   .related > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.8rem; }

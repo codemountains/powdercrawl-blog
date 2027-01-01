@@ -65,6 +65,17 @@ test('本番用 Worker と静的ファイルを組み合わせて記事とカタ
   assert.equal(head.headers.get('content-type'), 'text/markdown; charset=utf-8');
   assert.equal(await head.text(), '');
   assert.equal((await fetch('/posts/does.not.exist/', 'text/markdown')).status, 404);
+  const [route] = globSync('routes/*.geojson', { cwd: assetsDir });
+  if (route) {
+    const response = await fetch('/' + route);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^application\/geo\+json/);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+    assert.match(response.headers.get('cache-control'), /must-revalidate/);
+    assert.equal((await response.json()).type, 'FeatureCollection');
+    assert.equal((await fetch('/' + route, '*/*', 'HEAD')).status, 200);
+  }
+  assert.equal((await fetch('/routes/missing.geojson', '*/*', 'HEAD')).status, 404);
   const redirects = readFileSync(join(assetsDir, '_redirects'), 'utf8').trim();
   if (redirects) {
     const [from, to] = redirects.split(' ');

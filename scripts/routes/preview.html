@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>滑走ルートの確認 | Powdercrawl Blog</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.js"></script>
+  <style>
+    :root { font: 100%/1.6 system-ui, sans-serif; background: #f3f9fb; color: #0b3a4a; accent-color: #096d86 }
+    body { margin: 1.5rem auto; width: min(92%, 45rem) }
+    h1 { font-size: 1.4rem; margin: .25rem 0 }
+    p { font-size: .92rem; margin: .5rem 0 }
+    footer, label { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center }
+    .route-viewer:not(.is-fullscreen) #map { height: clamp(320px, 54vh, 420px); border-radius: .75rem }
+    footer { margin-top: 1.5rem; justify-content: flex-end }
+    footer button { padding: .75rem 1rem; border: 1px solid #096d86; border-radius: .6rem; font: inherit; background: white; color: #096d86; cursor: pointer }
+    #save { background: #096d86; color: white }
+    button:disabled { opacity: .55; cursor: default }
+  </style>
+</head>
+<body>
+  <strong>Powdercrawl Blog</strong>
+  <p id="summary"></p>
+  <div class="route-viewer">
+    <div class="route-heading"><h1>滑走ルートの確認</h1></div>
+    <div id="map"></div>
+  </div>
+  <p>公開する区間を確認してください。地図を右ドラッグすると、方角と傾斜を調整できます。</p>
+  <label>地形の強調 <input type="range" min="0.1" max="3" step="0.05" id="scale"><output id="value"></output></label>
+  <p id="view"></p>
+  <p id="status" role="status">地図を読み込んでいます。</p>
+  <footer>
+    <button id="cancel">終了</button>
+    <button id="save" hidden disabled>この設定で続ける</button>
+  </footer>
+</body>
+</html>

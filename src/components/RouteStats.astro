@@ -1,0 +1,47 @@
+---
+import type { Stats } from '../lib/routes/schema';
+
+interface Props { lang: 'ja' | 'en'; stats: Stats }
+const { lang, stats } = Astro.props;
+const en = lang === 'en';
+const meters = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+const kilometers = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const rows = [
+  { label: en ? 'Distance' : '移動距離', value: stats.distance, distance: true },
+  { label: en ? 'Max elevation' : '最高標高', value: stats.elevationMax },
+  { label: en ? 'Min elevation' : '最低標高', value: stats.elevationMin },
+  { label: en ? 'Total descent' : '累積下降', value: stats.descent },
+];
+---
+<dl>
+  {rows.map(({ label, value, distance }) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {value === null ? <span aria-label={en ? 'Unavailable' : '記録なし'}>—</span>
+          : distance && value >= 1000 ? <>{kilometers.format(value / 1000)} <small>km</small></>
+          : <>{meters.format(value)} <small>m</small></>}
+      </dd>
+    </div>
+  ))}
+</dl>
+<style>
+  dl {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 1rem 0 0;
+    padding-block: 1rem;
+    row-gap: 1rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    text-align: center;
+  }
+  div + div { border-left: 1px solid var(--line); }
+  dt { color: var(--secondary); font-size: .8125rem; }
+  dd { margin: 0; color: var(--deep); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  small { font-size: .875rem; font-weight: 500; }
+  @media (max-width: 38rem) {
+    dl { grid-template-columns: 1fr 1fr; }
+    div:nth-child(odd) { border: 0; }
+  }
+</style>

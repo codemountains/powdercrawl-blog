@@ -1,5 +1,6 @@
 import { createClient, isMicroCMSRequestError } from 'microcms-js-sdk';
 import { z } from 'zod';
+import { routeIdSchema } from './routes/schema.ts';
 
 export const articleSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
@@ -29,18 +30,22 @@ export const categoryLabels = {
 
 const referenceSchema = articleSchema.pick({ id: true });
 export const blogSetSchema = referenceSchema.extend({
+  routeId: z.string().trim().pipe(z.union([routeIdSchema, z.literal('')])).nullish(),
   category: z.tuple([z.enum(categoryLabels.ja)]),
   // 公開終了した参照先は公開 API から取得できない。
   blog_ja: articleSchema.nullish(),
   blog_en: articleSchema.nullish(),
 }).refine(set => 'blog_ja' in set || 'blog_en' in set, {
   message: 'blog-sets の参照フィールドがありません。取得先を確認してください。',
+}).refine(set => !set.routeId || set.category[0] === 'スキーレポート', {
+  message: '滑走ルートIDはスキーレポートだけに指定できます。',
 });
 
 export type BlogSet = z.infer<typeof blogSetSchema>;
 export type Lang = 'ja' | 'en';
 export type Post = z.infer<typeof articleSchema> & {
   setId: string;
+  routeId?: string;
   lang: Lang;
   category: [(typeof categoryLabels)[Lang][number]];
 };
@@ -58,6 +63,7 @@ export function postsFromSets(sets: BlogSet[]): Post[] {
       seen.add(article.id);
       posts.push({
         ...article, setId: set.id, lang,
+        routeId: set.routeId || undefined,
         category: [lang === 'en' ? englishCategories.get(category)! : category],
       });
     }
