@@ -30,7 +30,7 @@ const route = typeof result !== 'number' && result.routeId
       <p>{messages[result]}</p>
     </section>
   ) : (
-    <Article post={result.post}>
+    <Article hasRouteMap={Boolean(route)} post={result.post}>
       <Fragment slot="route">
         {route && <SkiRoute lang={lang} {...route} />}
         {result.invalidRoute && <p role="status">{en

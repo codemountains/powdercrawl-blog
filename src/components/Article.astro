@@ -6,12 +6,15 @@ import { prepareArticle } from '../lib/article';
 import type { DraftPost, Post } from '../lib/microcms';
 import '../styles/prose.css';
 
-type Props = { post: Post; listUrl: string } | { post: DraftPost; listUrl?: never };
-const { post, listUrl } = Astro.props;
+type Props = { hasRouteMap: boolean } & ({ post: Post; listUrl: string } | { post: DraftPost; listUrl?: never });
+const { post, listUrl, hasRouteMap } = Astro.props;
 const en = post.lang === 'en';
 const heading = post.title || (en ? 'Untitled' : '無題');
 const contentsLabel = en ? 'On this page' : '目次';
 const { html, headings } = prepareArticle(post.content);
+if (hasRouteMap) {
+  headings.unshift({ id: 'ski-route-heading', text: en ? 'Route Map' : 'ルートマップ' });
+}
 ---
 <div class="reader">
   {listUrl

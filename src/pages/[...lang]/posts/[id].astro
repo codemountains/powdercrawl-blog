@@ -29,7 +29,7 @@ const en = post.lang === 'en';
 const route = post.routeId ? await getRoute(post.routeId) : undefined;
 ---
 <Layout post={post} lang={post.lang} bilingual={bilingual}>
-  <Article post={post} listUrl={listUrl}>
+  <Article hasRouteMap={Boolean(route)} post={post} listUrl={listUrl}>
     <Fragment slot="route">
       {route && (
         <SkiRoute lang={post.lang} data={route.url} camera={route.camera} bounds={route.bounds} stats={route.stats} />
