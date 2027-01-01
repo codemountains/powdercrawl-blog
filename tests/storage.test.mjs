@@ -46,7 +46,7 @@ test('プレビューは読み取り専用の署名付き GET で毎回取得し
 
 test('プレビューは不正なキーや接続先を拒否し、R2 エラーや不正データの詳細を返さない', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(route));
-  const error = { message: 'プレビュー用の滑走ルートを取得できません。' };
+  const error = { message: 'プレビュー用のルートマップを取得できません。' };
   const read = name => settings[name];
   await assert.rejects(getPreviewRoute('../' + id, read), error);
   for (const override of [{ R2_ACCOUNT_ID: 'invalid' }, { R2_BUCKET_NAME: '../' }, { R2_SECRET_ACCESS_KEY: '' }]) {

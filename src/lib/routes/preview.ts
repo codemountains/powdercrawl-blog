@@ -15,6 +15,6 @@ export async function getPreviewRoute(id: string, read: (name: string) => string
     return mapRoute(parseRoute(id, await response.text()));
   } catch {
     // R2 の応答、署名、未公開の ID を返さない。
-    throw new Error('プレビュー用の滑走ルートを取得できません。');
+    throw new Error('プレビュー用のルートマップを取得できません。');
   }
 }

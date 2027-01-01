@@ -38,7 +38,7 @@ export const blogSetSchema = referenceSchema.extend({
 }).refine(set => 'blog_ja' in set || 'blog_en' in set, {
   message: 'blog-sets の参照フィールドがありません。取得先を確認してください。',
 }).refine(set => !set.routeId || set.category[0] === 'スキーレポート', {
-  message: '滑走ルートIDはスキーレポートだけに指定できます。',
+  message: 'ルートマップIDはスキーレポートだけに指定できます。',
 });
 
 export type BlogSet = z.infer<typeof blogSetSchema>;

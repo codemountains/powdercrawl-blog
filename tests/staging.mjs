@@ -107,7 +107,7 @@ test('ステージングの Worker が下書きだけを取得し、成功時も
   assert.deepEqual(requests, ['snow', 'images', 'new', 'missing', 'snow']);
 });
 
-test('ブログセットの下書きキーを照合し、日英で同じ軽量な滑走ルートを表示する', async t => {
+test('ブログセットの下書きキーを照合し、日英で同じ軽量なルートマップを表示する', async t => {
   const routeId = '20270115-hakuba-a8f32c';
   const route = JSON.parse(readFileSync('fixtures/routes/' + routeId + '.geojson', 'utf8'));
   const r2 = `https://${localEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/routes/v1/${routeId}.geojson`;
