@@ -5,6 +5,8 @@ import {
   DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client,
 } from '@aws-sdk/client-s3';
 import samples from '../fixtures/blog-sets.json' with { type: 'json' };
+import { publicRoute } from '../src/lib/routes/optimize.ts';
+import { getPreviewRoute } from '../src/lib/routes/preview.ts';
 import { assertNotPublished, createStorage } from '../src/lib/routes/storage.ts';
 
 const sample = samples.find(set => set.routeId);
@@ -16,6 +18,50 @@ const settings = {
   R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test',
 };
 const storage = createStorage(name => settings[name]);
+
+test('プレビューは読み取り専用の署名付き GET で毎回取得し、公開用の座標から範囲も作り直す', async t => {
+  const source = structuredClone(route);
+  source.features[0].geometry.coordinates[0][0] = source.properties.bounds[2] = 137.813456789;
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(source));
+  const read = name => settings[name];
+  const preview = await getPreviewRoute(id, read);
+  assert.deepEqual(preview.data, publicRoute(source));
+  assert.deepEqual(preview.camera, source.properties.camera);
+  assert.deepEqual(preview.stats, source.properties.stats);
+  assert.equal(preview.bounds[2], 137.81346);
+  assert.doesNotMatch(JSON.stringify(preview), /137\.813456789|elapsedSeconds|segmentId|yamap|Signature=/);
+
+  source.properties.camera.pitch = 40;
+  assert.equal((await getPreviewRoute(id, read)).camera.pitch, 40);
+  assert.equal(fetch.mock.callCount(), 2);
+  for (const call of fetch.mock.calls) {
+    const [request] = call.arguments;
+    assert.equal(request.method, 'GET');
+    assert.equal(request.url, `https://${settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/routes/v1/${id}.geojson`);
+    assert.equal(request.cache, 'no-store');
+    assert.equal(request.redirect, 'error');
+    assert.match(request.headers.get('authorization'), /^AWS4-HMAC-SHA256 Credential=test\/\d{8}\/auto\/s3\/aws4_request,/);
+  }
+});
+
+test('プレビューは不正なキーや接続先を拒否し、R2 エラーや不正データの詳細を返さない', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(route));
+  const error = { message: 'プレビュー用の滑走ルートを取得できません。' };
+  const read = name => settings[name];
+  await assert.rejects(getPreviewRoute('../' + id, read), error);
+  for (const override of [{ R2_ACCOUNT_ID: 'invalid' }, { R2_BUCKET_NAME: '../' }, { R2_SECRET_ACCESS_KEY: '' }]) {
+    await assert.rejects(getPreviewRoute(id, name => ({ ...settings, ...override })[name]), error);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+  await assert.rejects(getPreviewRoute(other, read), error);
+  for (const status of [200, 403, 404, 500]) {
+    fetch.mock.mockImplementationOnce(async () => new Response('private data', { status }));
+    await assert.rejects(getPreviewRoute(id, read), error);
+  }
+  fetch.mock.mockImplementationOnce(async () => { throw new Error('private data'); });
+  await assert.rejects(getPreviewRoute(id, read), error);
+  assert.equal(fetch.mock.callCount(), 6);
+});
 
 test('R2 の同一キーで保存・取得・削除し、同じ ID の上書きは拒否する', async t => {
   const key = { Bucket: settings.R2_BUCKET_NAME, Key: 'v1/' + id + '.geojson' };

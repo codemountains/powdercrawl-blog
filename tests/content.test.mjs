@@ -3,7 +3,7 @@ import test from 'node:test';
 import samples from '../fixtures/blog-sets.json' with { type: 'json' };
 import blogSets from '../microcms/blog-sets.json' with { type: 'json' };
 import { prepareArticle, searchRecord } from '../src/lib/article.ts';
-import { blogSetSchema, fetchDraft, fetchFeaturedPostId, fetchPosts, postsFromSets } from '../src/lib/microcms.ts';
+import { blogSetSchema, fetchDraft, fetchDraftSet, fetchFeaturedPostId, fetchPosts, postsFromSets } from '../src/lib/microcms.ts';
 
 const load = () => fetchPosts('example', 'test-key', 'blog-sets');
 const preview = (query = 'id=article&draftKey=draft') =>
@@ -132,6 +132,53 @@ test('対象のない下書きは404、API障害・不正なデータは詳細�
   });
   assert.equal(await preview(), 404);
   for (let i = 0; i < 4; i++) assert.equal(await preview(), 502);
+});
+
+test('セットの下書きキーを照合できなければ参照記事を要求しない', async t => {
+  const query = new URLSearchParams({ id: 'set', draftKey: 'draft' });
+  const load = () => fetchDraftSet('example', 'set-only', 'blog-sets', query);
+  const responses = [
+    Response.json({ id: 'other', draftKey: 'draft' }),
+    Response.json({ id: 'set', draftKey: null }),
+    Response.json({ id: 'set', draftKey: 'different' }),
+    new Response(null, { status: 403 }),
+    new Response(null, { status: 502 }),
+  ];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  for (const status of [404, 404, 404, 503, 502]) assert.equal(await load(), status);
+  assert.equal(fetch.mock.callCount(), 5);
+  for (const call of fetch.mock.calls) {
+    const [url, options] = call.arguments;
+    assert.equal(url, 'https://example.microcms-management.io/api/v1/contents/blog-sets/set');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.cache, 'no-store');
+  }
+});
+
+test('入力途中のセットは記事を残し、無効なルートやスキー以外のカテゴリーからは地図を要求しない', async t => {
+  const query = new URLSearchParams({ id: 'set', draftKey: 'key+&x' });
+  const set = { id: 'set', blog_ja: { id: 'ja', title: '編集中' }, category: [], routeId: '' };
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (new URL(url).hostname === 'example.microcms-management.io') {
+      return Response.json({ id: 'set', draftKey: 'key+&x' });
+    }
+    assert.equal(new URL(url).searchParams.get('draftKey'), 'key+&x');
+    return Response.json(set);
+  });
+  const load = () => fetchDraftSet('example', 'set-only', 'blog-sets', query);
+  const draft = await load();
+  assert.equal(draft.post.title, '編集中');
+  assert.equal(draft.post.category, undefined);
+  assert.equal(draft.bilingual, false);
+  assert.equal(draft.invalidRoute, false);
+  for (const [category, id] of [['開発ノート', '20270115-hakuba-a8f32c'], ['スキーレポート', '../other']]) {
+    set.category = [category];
+    set.routeId = id;
+    const result = await load();
+    assert.equal(result.post.title, '編集中');
+    assert.equal(result.invalidRoute, true);
+    assert.equal(result.routeId, undefined);
+  }
 });
 
 test('トップページのオブジェクトからおすすめ記事の参照IDだけを取得する', async t => {

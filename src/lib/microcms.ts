@@ -105,35 +105,95 @@ const draftSchema = referenceSchema.extend({
     content: content ?? '',
   };
 });
-export type DraftPost = z.infer<typeof draftSchema>;
+export type DraftPost = z.infer<typeof draftSchema> & { category?: Post['category'] };
 
-export async function fetchDraft(
-  domain: string, apiKey: string, endpoint: string, query: URLSearchParams,
-): Promise<DraftPost | 400 | 404 | 502 | 503> {
+function draftRequest(domain: string, apiKey: string, endpoint: string, query: URLSearchParams) {
   const ids = query.getAll('id');
   const keys = query.getAll('draftKey');
   if (ids.length !== 1 || !articleSchema.shape.id.safeParse(ids[0]).success ||
       keys.length !== 1 || !keys[0].trim()) return 400;
 
-  let client;
   try {
-    client = clientFor(domain.trim(), apiKey.trim(), endpoint);
+    const client = clientFor(domain.trim(), apiKey.trim(), endpoint);
+    return { client, contentId: ids[0], draftKey: keys[0] };
   } catch {
     return 503;
   }
+}
 
+type DraftRequest = Exclude<ReturnType<typeof draftRequest>, number>;
+
+async function readDraft<T extends { id: string }>(
+  { client, contentId, draftKey }: DraftRequest, endpoint: string, depth: 0 | 1, schema: z.ZodType<T>,
+): Promise<T | 404 | 502> {
   try {
     const response = await client.getListDetail({
-      endpoint, contentId: ids[0],
-      queries: { draftKey: keys[0], depth: 0 },
+      endpoint, contentId,
+      queries: { draftKey, depth },
       customRequestInit: { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15_000) },
     });
-    const draft = draftSchema.parse(response);
-    return draft.id === ids[0] ? draft : 502;
+    const draft = schema.parse(response);
+    return draft.id === contentId ? draft : 502;
   } catch (error) {
     // SDK のエラーにはリクエストやレスポンスの詳細が含まれるため、ステータスだけを返す。
     return isMicroCMSRequestError(error) && error.status === 404 ? 404 : 502;
   }
+}
+
+export async function fetchDraft(
+  domain: string, apiKey: string, endpoint: string, query: URLSearchParams,
+): Promise<DraftPost | 400 | 404 | 502 | 503> {
+  const request = draftRequest(domain, apiKey, endpoint, query);
+  return typeof request === 'number' ? request : readDraft(request, endpoint, 0, draftSchema);
+}
+
+const draftSetSchema = referenceSchema.extend({
+  category: blogSetSchema.shape.category.or(z.tuple([])).nullish(),
+  routeId: z.string().trim().nullish(),
+  blog_ja: draftSchema.nullish(),
+  blog_en: draftSchema.nullish(),
+});
+
+export async function fetchDraftSet(
+  domain: string, apiKey: string, endpoint: string, query: URLSearchParams,
+) {
+  const languages = query.getAll('lang');
+  if (languages.length > 1 || (languages.length && !['ja', 'en'].includes(languages[0]))) return 400;
+  const request = draftRequest(domain, apiKey, endpoint, query);
+  if (typeof request === 'number') return request;
+
+  // 公開版が返る場合もあるため、参照先の下書きや R2 にアクセスする前にセットのキーを照合する。
+  try {
+    const url = `https://${domain.trim()}.microcms-management.io/api/v1/contents/${endpoint}/${request.contentId}`;
+    const response = await fetch(url, {
+      headers: { 'X-MICROCMS-API-KEY': apiKey.trim() },
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15_000),
+    });
+    if (response.status === 404) return 404;
+    if (response.status === 401 || response.status === 403) return 503;
+    if (!response.ok) return 502;
+    const meta = await response.json();
+    if (meta.id !== request.contentId || meta.draftKey !== request.draftKey) return 404;
+  } catch {
+    return 502;
+  }
+
+  const set = await readDraft(request, endpoint, 1, draftSetSchema);
+  if (typeof set === 'number') return set;
+  const lang: Lang = set.blog_en && (!set.blog_ja || languages[0] === 'en') ? 'en' : 'ja';
+  const article = set[`blog_${lang}`];
+  if (!article) return 422;
+  const category = set.category?.[0];
+  const label = category && (lang === 'en' ? englishCategories.get(category) : category);
+  const post: DraftPost = { ...article, lang, category: label ? [label] : undefined };
+  const route = routeIdSchema.safeParse(set.routeId);
+  const routeId = category === 'スキーレポート' && route.success ? route.data : undefined;
+  return {
+    post,
+    bilingual: Boolean(set.blog_ja && set.blog_en),
+    routeId,
+    invalidRoute: Boolean(set.routeId && !routeId),
+  };
 }
 
 export async function fetchFeaturedPostId(domain: string, apiKey: string, endpoint: string) {

@@ -1,0 +1,50 @@
+---
+import { getSecret } from 'astro:env/server';
+import Layout from '../../src/layouts/Layout.astro';
+import Article from '../../src/components/Article.astro';
+import SkiRoute from '../../src/components/SkiRoute.astro';
+import type { loadPreview } from '../preview';
+import { getPreviewRoute } from '../../src/lib/routes/preview';
+
+interface Props { result: Awaited<ReturnType<typeof loadPreview>> }
+const { result } = Astro.props;
+const messages = {
+  400: 'プレビューの URL が不正です。microCMS の「画面プレビュー」から開いてください。',
+  404: '下書きが見つかりません。microCMS で下書きを保存してから、もう一度開いてください。',
+  422: '参照先の記事が取得できません。ブログセットの日英の記事と、下書きの取得権限を確認してください。',
+  502: '下書きを読み込めませんでした。時間をおいてもう一度お試しください。',
+  503: 'プレビューの接続設定と API キーの権限を確認してください。',
+};
+const lang = typeof result === 'number' ? 'ja' : result.post.lang;
+const en = lang === 'en';
+// 非公開ルートに対してブラウザーからアクセスできるエンドポイントは設けない。
+const route = typeof result !== 'number' && result.routeId
+  ? await getPreviewRoute(result.routeId, getSecret).catch(() => null)
+  : undefined;
+---
+<Layout preview lang={lang} bilingual={typeof result !== 'number' && result.bilingual}
+        pageTitle={en ? 'Draft preview' : '下書きプレビュー'}>
+  {typeof result === 'number' ? (
+    <section>
+      <h1>プレビューを表示できません</h1>
+      <p>{messages[result]}</p>
+    </section>
+  ) : (
+    <Article post={result.post}>
+      <Fragment slot="route">
+        {route && <SkiRoute lang={lang} {...route} />}
+        {result.invalidRoute && <p role="status">{en
+          ? 'Check the ski route ID and make sure the category is Ski reports.'
+          : 'カテゴリーがスキーレポートになっているか、滑走ルートIDが正しいか確認してください。'}</p>}
+        {route === null && <p role="status">{en
+          ? 'Unable to load the ski route. Check the route ID and R2 access.'
+          : '滑走ルートを読み込めませんでした。滑走ルートIDと R2 の読み取り権限を確認してください。'}</p>}
+      </Fragment>
+    </Article>
+  )}
+</Layout>
+<style>
+  section { padding-block: 12vh; text-align: center; color: var(--muted); }
+  h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+  p[role=status] { padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; }
+</style>

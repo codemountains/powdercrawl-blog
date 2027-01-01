@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => ({
       env: {
         MICROCMS_SERVICE_DOMAIN: bindings.secret(),
         MICROCMS_API_KEY: bindings.secret(),
+        MICROCMS_SET_PREVIEW_API_KEY: bindings.secret(),
+        R2_ACCOUNT_ID: bindings.secret(),
+        R2_BUCKET_NAME: bindings.secret(),
+        R2_ACCESS_KEY_ID: bindings.secret(),
+        R2_SECRET_ACCESS_KEY: bindings.secret(),
       },
     } : {
       name: 'powdercrawl-blog',

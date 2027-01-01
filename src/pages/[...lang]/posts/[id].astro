@@ -1,8 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Article from '../../../components/Article.astro';
-import RouteMap from '../../../components/RouteMap.astro';
-import RouteStats from '../../../components/RouteStats.astro';
+import SkiRoute from '../../../components/SkiRoute.astro';
 import { getRoute } from '../../../lib/routes/load';
 import Card from '../../../components/Card.astro';
 import { listPath, PAGE_SIZE } from '../../../lib/pagination';
@@ -33,10 +32,7 @@ const route = post.routeId ? await getRoute(post.routeId) : undefined;
   <Article post={post} listUrl={listUrl}>
     <Fragment slot="route">
       {route && (
-        <section class="ski-route" aria-labelledby="ski-route-heading">
-          <RouteMap lang={post.lang} url={route.url} camera={route.camera} bounds={route.bounds} />
-          <RouteStats lang={post.lang} stats={route.stats} />
-        </section>
+        <SkiRoute lang={post.lang} data={route.url} camera={route.camera} bounds={route.bounds} stats={route.stats} />
       )}
     </Fragment>
   </Article>
@@ -48,7 +44,6 @@ const route = post.routeId ? await getRoute(post.routeId) : undefined;
   )}
 </Layout>
 <style>
-  .ski-route { grid-column: 1; min-width: 0; }
   .related { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 2.5rem; }
   .related h2 { margin-bottom: 1.5rem; font-size: 1.4rem; }
   .related > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.8rem; }

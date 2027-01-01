@@ -1,0 +1,8 @@
+---
+import Preview from '../../components/Preview.astro';
+import { loadPreview } from '../../preview';
+
+const result = await loadPreview('blog-sets', Astro.url.searchParams, Astro.response);
+if (typeof result === 'number') Astro.response.status = result;
+---
+<Preview result={result} />
