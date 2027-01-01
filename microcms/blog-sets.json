@@ -10,7 +10,7 @@
         { "id": "1Eu8N17StU", "value": "アップデート情報" },
         { "id": "z_dhoLqrNz", "value": "活用方法" },
         { "id": "UpjjLpvALc", "value": "開発ノート" },
-        { "id": "1Nlew38pSu", "value": "スキーレポート" }
+        { "id": "1Nlew38pSu", "value": "BC ログ" }
       ]
     },
     {
@@ -34,7 +34,7 @@
       "name": "ルートマップID",
       "kind": "text",
       "required": false,
-      "description": "スキーレポートに地図を表示する場合、GPX取り込み時に発行されたルートIDを入力してください。"
+      "description": "BC ログに地図を表示する場合、GPX取り込み時に発行されたルートIDを入力してください。"
     }
   ],
   "customFields": []

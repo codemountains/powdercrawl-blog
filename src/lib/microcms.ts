@@ -1,5 +1,6 @@
 import { createClient, isMicroCMSRequestError } from 'microcms-js-sdk';
 import { z } from 'zod';
+import { bcLog, normalizeCategory } from './categories.ts';
 import { routeIdSchema } from './routes/schema.ts';
 
 export const articleSchema = z.object({
@@ -21,7 +22,7 @@ const englishCategories = new Map([
   ['アップデート情報', 'Updates'],
   ['活用方法', 'Guides'],
   ['開発ノート', 'Dev notes'],
-  ['スキーレポート', 'Ski reports'],
+  [bcLog.ja, bcLog.en],
 ] as const);
 export const categoryLabels = {
   ja: [...englishCategories.keys()],
@@ -31,14 +32,14 @@ export const categoryLabels = {
 const referenceSchema = articleSchema.pick({ id: true });
 export const blogSetSchema = referenceSchema.extend({
   routeId: z.string().trim().pipe(z.union([routeIdSchema, z.literal('')])).nullish(),
-  category: z.tuple([z.enum(categoryLabels.ja)]),
+  category: z.tuple([z.string().transform(normalizeCategory).pipe(z.enum(categoryLabels.ja))]),
   // 公開終了した参照先は公開 API から取得できない。
   blog_ja: articleSchema.nullish(),
   blog_en: articleSchema.nullish(),
 }).refine(set => 'blog_ja' in set || 'blog_en' in set, {
   message: 'blog-sets の参照フィールドがありません。取得先を確認してください。',
-}).refine(set => !set.routeId || set.category[0] === 'スキーレポート', {
-  message: 'ルートマップIDはスキーレポートだけに指定できます。',
+}).refine(set => !set.routeId || set.category[0] === bcLog.ja, {
+  message: `ルートマップIDは「${bcLog.ja}」だけに指定できます。`,
 });
 
 export type BlogSet = z.infer<typeof blogSetSchema>;
@@ -187,7 +188,7 @@ export async function fetchDraftSet(
   const label = category && (lang === 'en' ? englishCategories.get(category) : category);
   const post: DraftPost = { ...article, lang, category: label ? [label] : undefined };
   const route = routeIdSchema.safeParse(set.routeId);
-  const routeId = category === 'スキーレポート' && route.success ? route.data : undefined;
+  const routeId = category === bcLog.ja && route.success ? route.data : undefined;
   return {
     post,
     bilingual: Boolean(set.blog_ja && set.blog_en),
