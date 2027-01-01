@@ -82,7 +82,7 @@ microCMS の各 API で **API設定 → [画面プレビュー](https://document
 
 一覧の絞り込みには、その言語の公開記事があるカテゴリーを上の順で表示します。選択肢を変更したときは、[インポート用スキーマ](microcms/blog-sets.json) と [英訳・入力検証](src/lib/microcms.ts) も更新してください。
 
-### スキーレポートに滑走ルートを載せる
+### スキーレポートにルートマップを載せる
 
 GPX の原本は YAMAP に残し、ブログでは **1ルートにつき1個の GeoJSON** を管理します。記事ごとのコミットは不要です。初めて使うときは、まず認証情報なしで架空の軌跡を確認できます。
 
@@ -100,7 +100,7 @@ npm run route -- preview fixtures/routes/sample.gpx
 
 #### 初回の設定
 
-1. microCMS の `blog-sets` に任意のテキストフィールド「滑走ルートID」(`routeId`) を追加します。[インポート用スキーマ](microcms/blog-sets.json) に含まれています。既存のセットは変更不要です。
+1. microCMS の `blog-sets` に任意のテキストフィールド「ルートマップID」(`routeId`) を追加します。[インポート用スキーマ](microcms/blog-sets.json) に含まれています。既存のセットは変更不要です。
 2. Cloudflare R2 の Standard バケット `powdercrawl-blog-routes` を非公開で使用します。r2.dev とカスタムドメインは無効のままにします。[R2 の S3 互換キー](https://developers.cloudflare.com/r2/api/tokens/) はこのバケットに限定し、ローカルと GitHub Actions で分けます。
 3. ローカルは Object Read & Write の **Access Key ID** と **Secret Access Key** を使用します。Git 管理外の `.env` に [設定例](.env.example) の `R2_ACCOUNT_ID`、`R2_BUCKET_NAME`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` を設定し、ファイルは所有者のみ読み書き可能にします。削除時はブログ用の microCMS 読み取り設定も必要です。
 4. GitHub Actions の Repository secrets に Object Read only の `R2_ACCESS_KEY_ID` と `R2_SECRET_ACCESS_KEY` を登録します。[公開ビルド](.github/workflows/deploy.yml)とステージングの Worker はこの読み取りキーを共用し、どちらも本番の `CLOUDFLARE_ACCOUNT_ID` を `R2_ACCOUNT_ID` として使います。
@@ -113,7 +113,7 @@ npm run route -- import ~/Downloads/activity.gpx --name hakuba
 
 1. 移動距離・標高と、地図に残る区間を確認します。自宅や宿泊先が含まれるときはキャンセルし、例えば `--trim-start 300 --trim-end 200` を追加して先頭300m、末尾200mを除外します。境界内に残る記録点だけを保存します。途中に非公開にしたい場所がある場合は事前に GPX を編集してください。
 2. ドラッグで見たい方向と傾斜を調整し、地形の強調倍率を選択します。中心とズームは記事の幅に合わせて計算します。「この設定で続ける」を選び、ターミナルで `y` を入力すると非公開 R2 に保存します。記録日時のない GPX は `--date 2027-01-15` のように活動日を指定します。通常は日本時間で判定します。
-3. 出力された ID を microCMS の **ブログセット → スキーレポート → 滑走ルートID** に貼り付けて下書き保存します。ルートがない場合は ID を空欄にします。`--name` は半角英小文字・数字・区切りのハイフンで48文字以内です。日付と識別名は公開 URL に含まれるため個人情報を使わないでください。
+3. 出力された ID を microCMS の **ブログセット → スキーレポート → ルートマップID** に貼り付けて下書き保存します。ルートがない場合は ID を空欄にします。`--name` は半角英小文字・数字・区切りのハイフンで48文字以内です。日付と識別名は公開 URL に含まれるため個人情報を使わないでください。
 4. [セットの画面プレビュー](#セットと記事のプレビュー)で記事、3D地図、統計を確認します。両言語がある場合は **EN / JA** で切り替えて確認し、記事とセットを公開します。
 
 ```sh

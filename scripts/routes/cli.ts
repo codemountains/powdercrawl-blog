@@ -103,7 +103,7 @@ export async function run(args: string[], services = defaults) {
         route.properties.id = id;
       }
     }
-    console.log('microCMS の滑走ルートID', id);
+    console.log('microCMS のルートマップID', id);
     if (services.copy(id)) console.log('クリップボードにコピーしました。');
     return;
   }
@@ -129,7 +129,7 @@ export async function run(args: string[], services = defaults) {
     return;
   }
   if (!['info', 'download', 'delete'].includes(command)) throw new Error(usage);
-  if (!routeIdSchema.safeParse(target).success) throw new Error('滑走ルートIDが不正です。');
+  if (!routeIdSchema.safeParse(target).success) throw new Error('ルートマップIDが不正です。');
   const storage = services.createStorage();
   if (command === 'delete') {
     if (await services.ask(`${target} を削除するには同じIDを入力してください。\n> `) !== target) return;

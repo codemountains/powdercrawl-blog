@@ -43,8 +43,8 @@ export function createMap(container: HTMLElement, { lang, data, camera, bounds }
     style: routeStyle(data, camera.exaggeration),
     renderWorldCopies: false, scrollZoom: false, cooperativeGestures: true,
     attributionControl: false,
-    locale: en ? { 'Map.Title': 'Ski route' } : {
-      'Map.Title': '滑走ルート',
+    locale: en ? { 'Map.Title': 'Route Map' } : {
+      'Map.Title': 'ルートマップ',
       'NavigationControl.ZoomIn': '拡大',
       'NavigationControl.ZoomOut': '縮小',
       'NavigationControl.ResetBearing': 'ドラッグで方角を変更、クリックで北を上にする',

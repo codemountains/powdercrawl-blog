@@ -39,7 +39,7 @@ test('記事に旧フィールドがあってもセットには選択肢のう�
   }
 });
 
-test('滑走ルートIDはスキーレポートに限り日英で共有し、未設定や空白なら地図を省く', () => {
+test('ルートマップIDはスキーレポートに限り日英で共有し、未設定や空白なら地図を省く', () => {
   const report = samples.find(set => set.routeId);
   const posts = routeId => postsFromSets([blogSetSchema.parse({ ...report, routeId })]);
   assert.deepEqual(posts(' ' + report.routeId + ' ').map(p => p.routeId), [report.routeId, report.routeId]);

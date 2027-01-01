@@ -8,7 +8,7 @@ const en = lang === 'en';
 <link rel="stylesheet" href={mapStyles} />
 <div class="route-viewer">
   <div class="route-heading">
-    <h2 id="ski-route-heading">{en ? 'Ski route' : '滑走ルート'}</h2>
+    <h2 id="ski-route-heading">{en ? 'Route Map' : 'ルートマップ'}</h2>
   </div>
   <div class="route-map needs-js" data-route-map={JSON.stringify({ lang, data, camera, bounds })}
        data-loading={en ? 'Loading map…' : '地図を読み込み中…'}></div>
