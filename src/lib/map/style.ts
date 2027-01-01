@@ -7,15 +7,19 @@ const elevation: RasterDEMSourceSpecification = {
   tileSize: 512, maxzoom: 13, encoding: 'mapbox',
 };
 const gsi = 'https://cyberjapandata.gsi.go.jp/xyz/';
+export const basemaps = {
+  pale: gsi + 'pale/{z}/{x}/{y}.png',
+  photo: gsi + 'seamlessphoto/{z}/{x}/{y}.jpg',
+};
 const line = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 export function routeStyle(url: string, exaggeration: number): StyleSpecification {
   return {
     version: 8,
     sources: {
-      pale: { type: 'raster', tiles: [gsi + 'pale/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 9, maxzoom: 18 },
+      pale: { type: 'raster', tiles: [basemaps.pale], tileSize: 256, minzoom: 9, maxzoom: 18 },
       photo: {
-        type: 'raster', tiles: [gsi + 'seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 9, maxzoom: 18,
+        type: 'raster', tiles: [basemaps.photo], tileSize: 256, minzoom: 9, maxzoom: 18,
         attribution: 'Landsat8 (GSI, TSIC, GEO Grid/AIST), Landsat8 courtesy of the U.S. Geological Survey, GEBCO, GRUS © Axelspace',
       },
       terrain: { ...elevation },

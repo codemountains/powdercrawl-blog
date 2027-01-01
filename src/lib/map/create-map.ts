@@ -1,5 +1,6 @@
-import { addProtocol, FullscreenControl, Map, NavigationControl, ScaleControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
+import { addProtocol, AttributionControl, Map, ScaleControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import type { Camera } from '../routes/schema';
+import { addControls } from './controls';
 import { routeStyle } from './style';
 import { loadElevation } from './terrain';
 
@@ -40,22 +41,23 @@ export function createMap(container: HTMLElement, { lang, url, camera, bounds }:
     container, bounds, fitBoundsOptions: framing, minZoom: 9, maxZoom: 18, maxPitch: 80,
     style: routeStyle(url, camera.exaggeration),
     renderWorldCopies: false, scrollZoom: false, cooperativeGestures: true,
-    attributionControl: { customAttribution: attribution },
+    attributionControl: false,
     locale: en ? { 'Map.Title': 'Ski route' } : {
       'Map.Title': '滑走ルート',
       'NavigationControl.ZoomIn': '拡大',
       'NavigationControl.ZoomOut': '縮小',
-      'NavigationControl.ResetBearing': 'ドラッグで方角と傾斜を変更、クリックで北を上にする',
+      'NavigationControl.ResetBearing': 'ドラッグで方角を変更、クリックで北を上にする',
       'FullscreenControl.Enter': '全画面表示',
       'FullscreenControl.Exit': '全画面表示を終了',
       'CooperativeGesturesHandler.MobileHelpText': '地図の移動には指を2本使います',
-      'AttributionControl.ToggleAttribution': '地図の出典を表示',
     },
   });
   container.classList.add('ski-map');
-  map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
-  map.addControl(new FullscreenControl(), 'top-right');
   map.addControl(new ScaleControl({ maxWidth: 72 }), 'bottom-left');
+  // 狭い画面では長い航空写真の出典が軌跡を隠さないように地図の直下へ配置する。
+  const credits = new AttributionControl({ customAttribution: attribution, compact: false });
+  container.after(credits.onAdd(map));
+  map.once('remove', () => credits.onRemove());
 
   const status = document.createElement('div');
   status.className = 'ski-map-status';
@@ -66,44 +68,33 @@ export function createMap(container: HTMLElement, { lang, url, camera, bounds }:
   };
   map.once('style.load', () => {
     void markEndpoints(map).catch(routeError);
-    const controls = document.createElement('div');
-    controls.className = 'maplibregl-ctrl ski-map-controls';
-    map.addControl({ onAdd: () => controls, onRemove: () => controls.remove() }, 'top-left');
-    function button(label: string, onClick: () => void) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.addEventListener('click', onClick);
-      return button;
+    const { relief, pale, photo, reset, toggle } = addControls(map, en, camera.bearing);
+    relief.onclick = () => setTerrain(!map.getTerrain());
+    pale.onclick = () => setPhoto(false);
+    photo.onclick = () => setPhoto(true);
+    function fitRoute() {
+      map.fitBounds(bounds, { ...framing, pitch: map.getTerrain() ? camera.pitch : 0, animate: false });
     }
-    const relief = button('3D', () => setTerrain(true));
-    const flat = button('2D', () => setTerrain(false));
-    const pale = button(en ? 'Map' : '地形図', () => setPhoto(false));
-    const photo = button(en ? 'Aerial' : '航空写真', () => setPhoto(true));
-    const reset = button(en ? 'Reset view' : '初期位置に戻る', () => {
-      setTerrain(!relief.disabled);
-      map.fitBounds(bounds, { ...framing, pitch: relief.disabled ? 0 : camera.pitch, animate: false });
+    // 全画面の切り替えや端末の回転後も、手動で変えた視点は維持する。
+    map.on('resize', () => {
+      if (reset.hidden && !map.isMoving()) fitRoute();
     });
-    for (const group of [[relief, flat], [pale, photo], [reset]]) {
-      const row = document.createElement('div');
-      row.append(...group);
-      controls.append(row);
-    }
-    function pressed(first: HTMLButtonElement, second: HTMLButtonElement, active: boolean) {
-      first.setAttribute('aria-pressed', String(active));
-      second.setAttribute('aria-pressed', String(!active));
-    }
-    pressed(relief, flat, true);
-    pressed(pale, photo, true);
+    reset.onclick = () => {
+      setTerrain(!relief.disabled);
+      fitRoute();
+      if (document.activeElement === reset) toggle.focus({ preventScroll: true });
+      reset.hidden = true;
+    };
     function setPhoto(show: boolean) {
-      pressed(photo, pale, show);
+      photo.setAttribute('aria-pressed', String(show));
+      pale.setAttribute('aria-pressed', String(!show));
       map.setLayoutProperty('photo', 'visibility', show ? 'visible' : 'none');
       map.setLayoutProperty('pale', 'visibility', show ? 'none' : 'visible');
       map.setLayoutProperty('shade', 'visibility', !show && !relief.disabled ? 'visible' : 'none');
     }
     function setTerrain(enabled: boolean) {
       if (enabled === Boolean(map.getTerrain())) return;
-      pressed(relief, flat, enabled);
+      relief.setAttribute('aria-checked', String(enabled));
       map.setTerrain(enabled ? { source: 'terrain', exaggeration: camera.exaggeration } : null);
       map.setMaxPitch(enabled ? 80 : 0);
       map.setPitch(enabled ? camera.pitch : 0);
@@ -121,7 +112,7 @@ export function createMap(container: HTMLElement, { lang, url, camera, bounds }:
       map.setLayoutProperty('shade', 'visibility', 'none');
       status.textContent ||= en ? 'Terrain unavailable. Showing 2D.' : '標高を取得できないため2Dで表示しています。';
     }
-    map.once('idle', () => {
+    map.on('idle', () => {
       if (map.getTerrain() && !hasElevation) fallback();
     });
     map.on('error', event => {

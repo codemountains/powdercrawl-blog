@@ -1,50 +1,163 @@
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
-/* CLI のプレビューでも地図内は同じ配色。画面外のブログのテーマから切り離す。 */
+.route-viewer { position: relative; }
+.route-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  min-height: 42px;
+  margin-bottom: .625rem;
+}
+.route-controls, .route-buttons {
+  display: flex;
+  align-items: center;
+}
+.route-controls {
+  margin-left: auto;
+  color: var(--deep, #0b3a4a);
+  font: 600 .875rem/1.4 Geist, system-ui, sans-serif;
+}
+.route-controls [hidden] { display: none; }
+.route-controls button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: .5rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.route-controls button:disabled { opacity: .45; cursor: default; }
+.route-controls button:enabled:hover, .route-controls button[aria-expanded=true] {
+  background-color: var(--tint, #e8f5f8);
+  color: var(--accent, #096d86);
+}
+.route-controls button:focus-visible { outline: 2px solid var(--accent, #096d86); outline-offset: -2px; }
+.route-controls .maplibregl-ctrl-compass { cursor: grab; }
+.route-controls .maplibregl-ctrl-compass svg { transform: rotate(-45deg); }
+.route-viewer:not(:hover, :focus-within) .route-controls > .route-zoom {
+  opacity: 0;
+  pointer-events: none;
+  order: -1;
+}
+.route-layers { position: relative; }
+.route-panel, .is-fullscreen .route-controls {
+  border-radius: .75rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 12px #0b3a4a30, 0 0 0 1px var(--line, #e0e6e8);
+}
+.route-panel {
+  position: absolute;
+  top: calc(100% + .5rem);
+  right: -42px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+  width: 14rem;
+  max-width: calc(100vw - 3rem);
+  max-height: calc(100dvh - 5rem);
+  overflow: auto;
+  padding: .75rem;
+  box-sizing: border-box;
+}
+.route-panel button[aria-pressed] {
+  width: 100%;
+  height: 5rem;
+  align-items: end;
+  padding-bottom: .25rem;
+  border: 2px solid var(--line, #e0e6e8);
+  background-color: var(--ice, #f3f9fb);
+  background-size: 100% 62%;
+  background-repeat: no-repeat;
+}
+.route-panel button[aria-pressed=true] {
+  border-color: var(--accent, #096d86);
+  color: var(--accent, #096d86);
+  background-color: var(--tint, #e8f5f8);
+}
+.route-panel button[role=switch], .route-panel .route-zoom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-inline: .375rem;
+}
+.route-panel button[role=switch]::after {
+  content: '';
+  width: 36px;
+  height: 22px;
+  border-radius: 1rem;
+  background: radial-gradient(circle at 11px, white 7px, transparent 8px), #75838b;
+}
+.route-panel button[aria-checked=true]::after {
+  background: radial-gradient(circle at 25px, white 7px, transparent 8px), #096d86;
+}
+.route-panel .route-zoom {
+  box-sizing: border-box;
+  padding: .5rem 0 0;
+  border-top: 1px solid var(--line, #e0e6e8);
+}
+.route-panel .route-zoom button { width: 48%; background-color: var(--ice, #f3f9fb); }
+
+/* 見出しと同じボタンを全画面時だけ地図の右上に重ねる。 */
+.route-viewer.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper, #fff);
+}
+.route-viewer.is-fullscreen .route-heading {
+  position: absolute;
+  z-index: 3;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  margin: 0;
+}
+.route-viewer.is-fullscreen :is(h1, h2) { display: none; }
+.route-viewer.is-fullscreen .ski-map { flex: 1; min-height: 0; border-radius: 0; }
+html:has(.route-viewer.maplibregl-pseudo-fullscreen) { overflow: hidden; }
 .ski-map {
   color-scheme: light;
   color: #0b3a4a;
   font-family: Geist, Arial, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
 }
-.ski-map:fullscreen, .ski-map.maplibregl-pseudo-fullscreen { height: 100%; border-radius: 0; }
-.ski-map .maplibregl-ctrl-group button { width: 36px; height: 36px; }
-.ski-map .maplibregl-ctrl-bottom-right { max-width: calc(100% - 90px); }
-.ski-map .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.4; background: #fffffff2; }
-.ski-map-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: calc(100vw - 120px);
+.route-viewer .maplibregl-ctrl-attrib {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: calc(100% - 90px);
+  font-size: 11px;
+  line-height: 1.4;
+  background: var(--paper, #fff);
+  color: var(--secondary, #48565e);
 }
-.ski-map-controls > div, .ski-map-status {
-  display: flex;
-  padding: 2px;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 5px #0b3a4a36;
+.route-viewer .maplibregl-ctrl-attrib a { color: inherit; }
+@media (max-width: 44rem) {
+  .route-viewer .maplibregl-ctrl-attrib {
+    position: static;
+    max-width: none;
+    padding: .25rem 0 0;
+    text-align: right;
+    background: transparent;
+  }
 }
-.ski-map-controls button {
-  min-width: 34px;
-  min-height: 32px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.ski-map-controls button:disabled { opacity: .45; cursor: default; }
-.ski-map-controls button:enabled:hover { background: #e8f5f8; }
-.ski-map-controls button[aria-pressed=true]:enabled { color: #fff; background: #096d86; }
-.ski-map-controls button:focus-visible { outline: 2px solid #0b3a4a; outline-offset: 1px; }
 .ski-map-status {
   position: absolute;
   left: 10px;
   bottom: 44px;
   max-width: calc(100% - 80px);
   padding: 4px 8px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 5px #0b3a4a36;
   pointer-events: none;
 }
 .ski-map-status:empty { display: none; }

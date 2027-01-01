@@ -34,7 +34,6 @@ const route = post.routeId ? await getRoute(post.routeId) : undefined;
     <Fragment slot="route">
       {route && (
         <section class="ski-route" aria-labelledby="ski-route-heading">
-          <h2 id="ski-route-heading">{en ? 'Ski route' : '滑走ルート'}</h2>
           <RouteMap lang={post.lang} url={route.url} camera={route.camera} bounds={route.bounds} />
           <RouteStats lang={post.lang} stats={route.stats} />
         </section>
@@ -50,7 +49,6 @@ const route = post.routeId ? await getRoute(post.routeId) : undefined;
 </Layout>
 <style>
   .ski-route { grid-column: 1; min-width: 0; }
-  .ski-route h2 { font-size: 1.3rem; margin-bottom: 1rem; }
   .related { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 2.5rem; }
   .related h2 { margin-bottom: 1.5rem; font-size: 1.4rem; }
   .related > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.8rem; }

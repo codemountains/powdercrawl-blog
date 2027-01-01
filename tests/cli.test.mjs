@@ -122,7 +122,9 @@ test('プレビューは公開用GeoJSONだけを配信し、別オリジンと�
     method: 'POST', headers: { 'Content-Type': 'application/json', Origin: from }, body: JSON.stringify(data),
   });
   t.after(() => finish(null).catch(() => {}));
-  for (const asset of ['', 'preview.js', 'preview.css', 'worker.js', 'settings.json']) {
+  const page = await (await fetch(url)).text();
+  assert.match(page, /class="route-viewer".*class="route-heading".*id="map"/s);
+  for (const asset of ['preview.js', 'preview.css', 'worker.js', 'settings.json']) {
     const response = await fetch(url + asset);
     assert.equal(response.status, 200, asset);
     await response.body.cancel();

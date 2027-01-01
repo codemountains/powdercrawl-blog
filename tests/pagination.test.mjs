@@ -141,9 +141,12 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   for (const [prefix, label] of [['', '移動距離'], ['/en', 'Distance']]) {
     const page = html(prefix + '/posts/post-2/');
     assert.ok(page.includes(url) && page.includes(label));
-    assert.match(page, /data-route-map=/);
+    // 全画面化する領域に、操作ボタンを置く見出しと地図が両方あること。
+    const viewer = page.match(/class="route-viewer"[^>]*>([\s\S]*?)<noscript>/)?.[1];
+    assert.match(viewer, /class="route-heading".*id="ski-route-heading".*data-route-map=/s);
+    assert.ok(viewer.includes(prefix ? 'Ski route' : '滑走ルート'));
     assert.doesNotMatch(page, /137\.813456789|elapsedSeconds|segmentId|yamap/);
-    assert.doesNotMatch(html(prefix + '/posts/post-1/'), /data-route-map=/);
+    assert.doesNotMatch(html(prefix + '/posts/post-1/'), /data-route-map=|ski-route-heading/);
   }
   const home = html('/en/');
   assert.ok(read('_redirects').includes('/posts/ja-post-2/ /posts/post-2/ 301'));
