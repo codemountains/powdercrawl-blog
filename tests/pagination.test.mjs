@@ -70,21 +70,23 @@ function buildBlog(t, homepage, translations = 0, count = 25) {
   return { posts, read, html, checkPage, exists };
 }
 
-test('13番目の記事をおすすめに選ぶと、残り24件を12件ずつ表示する', t => {
+test('13番目の記事をトップのおすすめ枠と新着順の一覧の2ページ目に表示する', t => {
   const { posts, read, html, checkPage } = buildBlog(t, { featuredPost: { id: 'post-13' } });
   const first = checkPage('/', [posts[12], ...posts.slice(0, 12)]);
-  const second = checkPage('/page/2/', posts.slice(13));
+  const second = checkPage('/page/2/', posts.slice(12, 24));
+  const last = checkPage('/page/3/', posts.slice(24));
   assert.match(first, /class="featured"/);
   assert.doesNotMatch(first, /rel="prev"/);
   assert.match(first, /rel="next" href="\/page\/2\/"/);
   assert.doesNotMatch(second, /class="featured"/);
   assert.match(second, /rel="prev" href="\/"/);
-  assert.doesNotMatch(second, /rel="next"/);
+  assert.match(second, /rel="next" href="\/page\/3\/"/);
+  assert.doesNotMatch(last, /rel="next"/);
   assert.match(read('index.md'), /\[次のページ\]\(https:\/\/blog\.powdercrawl\.com\/page\/2\/\)/);
   assert.match(read('page/2/index.md'), /\[前のページ\]\(https:\/\/blog\.powdercrawl\.com\/\)/);
   const article = checkImagePriority(html('/posts/post-13/'), 4);
-  assert.match(article, /class="back" href="\/"/);
-  assert.match(html('/posts/post-25/'), /class="back" href="\/page\/2\/"/);
+  assert.match(article, /class="back" href="\/page\/2\/"/);
+  assert.match(html('/posts/post-25/'), /class="back" href="\/page\/3\/"/);
 
   const filters = Array.from(first.matchAll(/data-filter="([^"]+)"/g), match => match[1]);
   assert.deepEqual(filters, ['活用方法', 'スキーレポート']);
@@ -120,6 +122,8 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   assert.doesNotMatch(read('_redirects'), /en-post-/);
   assert.match(home, /<html lang="en"/);
   assert.match(home, /class="featured" href="\/en\/posts\/post-2\/"/);
+  const main = checkImagePriority(home, 13);
+  assert.equal(main.match(/href="\/en\/posts\/post-2\/"/g)?.length, 2);
   assert.match(home, /rel="next" href="\/en\/page\/2\/"/);
   assert.match(home, /href="\/en\/category\/guides\/"/);
   assert.match(html('/en/category/guides/'), /English post-14/);
@@ -160,7 +164,8 @@ test('おすすめセットが未翻訳なら英語版は通常の一覧だけ�
 });
 
 test('日本語のおすすめ1件のみならトップを生成し英語版を作らない', t => {
-  const { html, read, exists } = buildBlog(t, { featuredPost: { id: 'post-1' } }, 0, 1);
+  const { html, read, exists, posts, checkPage } = buildBlog(t, { featuredPost: { id: 'post-1' } }, 0, 1);
+  checkPage('/', [posts[0], posts[0]]);
   assert.match(html('/'), /class="featured"/);
   assert.doesNotMatch(html('/'), /hreflang|準備中/);
   assert.doesNotMatch(read('index.md'), /\/en\/|準備中/);

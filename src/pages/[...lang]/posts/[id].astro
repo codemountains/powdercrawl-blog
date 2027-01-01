@@ -3,20 +3,17 @@ import Layout from '../../../layouts/Layout.astro';
 import Article from '../../../components/Article.astro';
 import Card from '../../../components/Card.astro';
 import { listPath, PAGE_SIZE } from '../../../lib/pagination';
-import { getListings, homePath } from '../../../lib/posts';
+import { getListings } from '../../../lib/posts';
 import type { Post } from '../../../lib/microcms';
 
 export async function getStaticPaths() {
   const listings = await getListings();
-  return listings.flatMap(({ lang, posts, cards, translated }) => {
-    const listUrls = new Map(cards.map((post, index) => [
-      post.setId, listPath(Math.floor(index / PAGE_SIZE) + 1, undefined, lang),
-    ]));
-    return posts.map(post => {
+  return listings.flatMap(({ lang, posts, translated }) => {
+    return posts.map((post, index) => {
       const rest = posts.filter(other => other !== post);
       const sameCategory = (other: Post) => other.category[0] === post.category[0];
       const related = [...rest.filter(sameCategory), ...rest.filter(other => !sameCategory(other))].slice(0, 3);
-      const listUrl = listUrls.get(post.setId) ?? homePath(lang);
+      const listUrl = listPath(Math.floor(index / PAGE_SIZE) + 1, undefined, lang);
       return {
         params: { lang: lang === 'en' ? lang : undefined, id: post.setId },
         props: { post, related, listUrl, bilingual: translated.has(post.setId) },

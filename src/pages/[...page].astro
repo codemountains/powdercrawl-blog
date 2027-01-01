@@ -22,16 +22,18 @@ const listTitle = en ? 'Articles' : '記事一覧';
 const heading = category ? (en ? category : `${category}の記事一覧`) : listTitle;
 const pageTitle = currentPage === 1 ? heading
   : en ? `${heading} (Page ${currentPage})` : `${heading}（${currentPage}ページ目）`;
-const featuredTitle = en ? 'Featured' : 'おすすめ記事';
 ---
 <Layout lang={lang} pageTitle={home ? undefined : pageTitle} bilingual={bilingual}>
   <h1 class="sr-only">{home ? title : pageTitle}</h1>
   {featured && (
-    <article aria-label={featuredTitle}>
+    <article>
       <a class="featured" href={postPath(featured)} aria-label={featured.title}>
         <Cover post={featured} kind="feature" />
         <div class="intro">
-          <div class="intro-meta"><strong>{featuredTitle}</strong><Meta post={featured} /></div>
+          <div class="intro-meta">
+            <Icon name="snowflake" />
+            <Meta post={featured} />
+          </div>
           <h2>{featured.title.split(/(?<=[？！。])\s+/).map(phrase => <span>{phrase}</span>)}</h2>
           <p>{featured.description}</p>
           <span class="text-link">{en ? 'Read article' : '記事を読む'}<Icon name="arrow" size={21} /></span>
@@ -78,8 +80,7 @@ const featuredTitle = en ? 'Featured' : 'おすすめ記事';
     align-items: center;
     border-radius: 1rem;
   }
-  .intro-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; }
-  .intro-meta strong { font-size: .875rem; color: var(--deep); }
+  .intro-meta { display: flex; align-items: center; gap: .625rem; color: var(--accent); }
   .intro h2 {
     margin-top: 1rem;
     font-size: clamp(1.65rem, 3vw, 2.25rem);
