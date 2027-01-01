@@ -42,7 +42,7 @@ function buildBlog(t, homepage, translations = 0, count = 25, prepareFixtures) {
   }));
   const sets = posts.map((post, i) => ({
     id: post.id,
-    category: [i < 13 ? 'スキーレポート' : '活用方法'],
+    category: [i < 13 ? 'BC ログ' : '活用方法'],
     blog_ja: { ...post, id: `ja-${post.id}` },
     blog_en: i < translations ? { ...post, id: `en-${post.id}`, title: `English ${post.id}`, content: '<p>Powder</p>' } : null,
   }));
@@ -90,10 +90,11 @@ test('13番目の記事をトップのおすすめ枠と新着順の一覧の2�
   assert.match(html('/posts/post-25/'), /class="back" href="\/page\/3\/"/);
 
   const filters = Array.from(first.matchAll(/data-filter="([^"]+)"/g), match => match[1]);
-  assert.deepEqual(filters, ['活用方法', 'スキーレポート']);
-  const category = checkPage('/category/スキーレポート/', posts.slice(0, 12));
-  assert.match(category, /rel="next" href="\/category\/スキーレポート\/page\/2\/"/);
-  checkPage('/category/スキーレポート/page/2/', posts.slice(12, 13));
+  assert.deepEqual(filters, ['活用方法', 'BC ログ']);
+  assert.match(first, /href="\/category\/BC-ログ\/" data-filter="BC ログ"/);
+  const category = checkPage('/category/BC-ログ/', posts.slice(0, 12));
+  assert.match(category, /rel="next" href="\/category\/BC-ログ\/page\/2\/"/);
+  checkPage('/category/BC-ログ/page/2/', posts.slice(12, 13));
   const single = checkPage('/category/活用方法/', posts.slice(13));
   assert.doesNotMatch(single, /記事一覧のページ送り/);
   assert.match(read('rss.xml'), /\/posts\/post-13\/<\/link>/);
@@ -122,7 +123,7 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14, 25, (sets, dir) => {
     sets[1].routeId = routeId;
     sets[1].blog_en.content += '<h2 id="ski-route-heading">Conditions</h2>';
-    sets.push({ id: 'hidden', category: ['スキーレポート'], blog_ja: null, blog_en: null, routeId: unused });
+    sets.push({ id: 'hidden', category: ['BC ログ'], blog_ja: null, blog_en: null, routeId: unused });
     const route = JSON.parse(readFileSync(`fixtures/routes/${routeId}.geojson`, 'utf8'));
     // 公開用の丸め前の端点が地図の表示範囲にも残らないことを確認する。
     route.features[0].geometry.coordinates[0][0] = route.properties.bounds[2] = 137.813456789;
@@ -159,6 +160,8 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   }
   const home = html('/en/');
   assert.ok(read('_redirects').includes('/posts/ja-post-2/ /posts/post-2/ 301'));
+  assert.ok(decodeURI(read('_redirects')).includes('/category/スキーレポート/page/2/ /category/BC-ログ/page/2/ 301'));
+  assert.ok(read('_redirects').includes('/en/category/ski-reports/ /en/category/backcountry-logs/ 301'));
   assert.doesNotMatch(read('_redirects'), /en-post-/);
   assert.match(home, /<html lang="en"/);
   assert.match(home, /class="featured" href="\/en\/posts\/post-2\/"/);
@@ -167,8 +170,8 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   assert.match(home, /rel="next" href="\/en\/page\/2\/"/);
   assert.match(home, /href="\/en\/category\/guides\/"/);
   assert.match(html('/en/category/guides/'), /English post-14/);
-  assert.match(home, /href="\/en\/category\/ski-reports\/"/);
-  assert.match(html('/en/category/ski-reports/page/2/'), /English post-13/);
+  assert.match(home, /href="\/en\/category\/backcountry-logs\/"/);
+  assert.match(html('/en/category/backcountry-logs/page/2/'), /English post-13/);
   assert.match(html('/en/posts/post-14/'), /class="back" href="\/en\/page\/2\/"/);
   assert.match(html('/en/posts/post-2/'), /hreflang="ja" href="https:\/\/blog.powdercrawl.com\/posts\/post-2\/"/);
   assert.match(html('/posts/post-2/'), /hreflang="en" href="https:\/\/blog.powdercrawl.com\/en\/posts\/post-2\/"/);
@@ -178,12 +181,14 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   assert.doesNotMatch(html('/posts/post-15/'), /hreflang|English post-/);
   assert.ok(!exists('/en/posts/post-15/'));
   const article = read('en/posts/post-2/index.md');
+  assert.ok(decodeURI(read('posts/post-2/index.md')).includes('[BC ログ](https://blog.powdercrawl.com/category/BC-ログ/)'));
+  assert.ok(article.includes('[Backcountry logs](https://blog.powdercrawl.com/en/category/backcountry-logs/)'));
   assert.match(article, /^# English post-2\n/);
   assert.match(article, /2026\.12\.30 JST/);
   assert.match(article, /\[日本語\]\(https:\/\/blog\.powdercrawl\.com\/posts\/post-2\/\)/);
   assert.match(article, /\nPowder\n/);
   assert.match(read('posts/post-2/index.md'), /^## 今夜、雪が降り始めた場所を探す/m);
-  assert.match(read('en/category/ski-reports/page/2/index.md'), /English post-13/);
+  assert.match(read('en/category/backcountry-logs/page/2/index.md'), /English post-13/);
   assert.doesNotMatch(read('posts/post-15/index.md'), /\/en\/posts\//);
   assert.ok(!exists('/en/posts/post-15/index.md'));
   assert.doesNotMatch(read('sitemap-0.xml'), /index\.md/);

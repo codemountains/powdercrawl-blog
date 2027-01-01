@@ -112,7 +112,7 @@ test('ブログセットの下書きキーを照合し、日英で同じ軽量�
   const route = JSON.parse(readFileSync('fixtures/routes/' + routeId + '.geojson', 'utf8'));
   const r2 = `https://${localEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/routes/v1/${routeId}.geojson`;
   const set = {
-    id: 'report', category: ['スキーレポート'], routeId,
+    id: 'report', category: ['BC ログ'], routeId,
     // 表示言語は記事の locale よりセットの参照位置を優先する。
     blog_ja: { id: 'ja-post', locale: ['en_US'], title: '白馬の下書き', content: '<p>新雪</p>' },
     blog_en: { id: 'en-post', locale: ['ja_JP'], title: 'Hakuba draft', content: '<p>Fresh snow</p>' },
@@ -153,17 +153,19 @@ test('ブログセットの下書きキーを照合し、日英で同じ軽量�
   assert.deepEqual(requests.splice(0), ['metadata']);
 
   const ja = await preview(query + '&routeId=20270115-other-012abc', 200);
+  // microCMS で選択肢の名前を変更する前のセットも同じ地図と新しいラベルで表示する。
+  set.category = ['スキーレポート'];
   const en = await preview(query + '&lang=en', 200);
   assert.deepEqual(requests.splice(0), ['metadata', 'set', 'r2', 'metadata', 'set', 'r2']);
   assert.match(ja, /<html lang="ja"/);
   assert.match(ja, /白馬の下書き/);
-  assert.match(ja, /スキーレポート/);
+  assert.match(ja, /BC ログ/);
   assert.match(ja, /移動距離/);
   assert.match(ja, /class="language"[^>]+href="\?lang=en"/);
   assert.doesNotMatch(ja, /Hakuba draft|20270115-other-012abc/);
   assert.match(en, /<html lang="en"/);
   assert.match(en, /Hakuba draft/);
-  assert.match(en, /Ski reports/);
+  assert.match(en, /Backcountry logs/);
   assert.match(en, /Distance/);
   assert.match(en, /class="language"[^>]+href="\?lang=ja"/);
   assert.doesNotMatch(en, /白馬の下書き/);

@@ -34,6 +34,13 @@ test('日英で同じ背景を使い、アップデート情報と活用方法�
   assert.equal(new Set(images.map(image => image.toString('base64'))).size, 4);
 });
 
+test('旧名で指定したアイキャッチも BC ログのラベルと背景になる', t => {
+  const render = renderer(t);
+  for (const [oldName, name] of [['スキーレポート', 'BC ログ'], ['Ski reports', 'Backcountry logs']]) {
+    assert.ok(render({ category: oldName }).equals(render({ category: name })));
+  }
+});
+
 test('言語に合わせたカテゴリーラベルを既定で表示し、明示的に省略できる', t => {
   const render = renderer(t);
   const category = '活用方法';

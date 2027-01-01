@@ -34,8 +34,8 @@ const route = typeof result !== 'number' && result.routeId
       <Fragment slot="route">
         {route && <SkiRoute lang={lang} {...route} />}
         {result.invalidRoute && <p role="status">{en
-          ? 'Check the route map ID and make sure the category is Ski reports.'
-          : 'カテゴリーがスキーレポートになっているか、ルートマップIDが正しいか確認してください。'}</p>}
+          ? 'Check the route map ID and make sure the category is Backcountry logs.'
+          : 'カテゴリーが「BC ログ」になっているか、ルートマップIDが正しいか確認してください。'}</p>}
         {route === null && <p role="status">{en
           ? 'Unable to load the route map. Check the route map ID and R2 access.'
           : 'ルートマップを読み込めませんでした。ルートマップIDと R2 の読み取り権限を確認してください。'}</p>}

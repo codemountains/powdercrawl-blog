@@ -83,6 +83,16 @@ test('本番用 Worker と静的ファイルを組み合わせて記事とカタ
     assert.equal(redirect.status, 301);
     assert.equal(redirect.headers.get('location'), to);
   }
+  for (const [from, to] of [
+    ['/category/スキーレポート/', '/category/BC-ログ/'],
+    ['/en/category/ski-reports/', '/en/category/backcountry-logs/'],
+  ]) {
+    if (!globSync(to.slice(1) + 'index.md', { cwd: assetsDir }).length) continue;
+    const redirect = await fetch(from);
+    assert.equal(redirect.status, 301, from);
+    assert.equal(decodeURI(redirect.headers.get('location')), to);
+    assert.equal((await fetch(to)).status, 200);
+  }
 
   const catalog = await fetch('/.well-known/ai-catalog.json');
   assert.equal(catalog.headers.get('content-type'), 'application/ai-catalog+json');

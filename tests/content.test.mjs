@@ -20,7 +20,7 @@ test('ブログセットの全選択肢を日本語版と英語版のカテゴ�
     アップデート情報: 'Updates',
     活用方法: 'Guides',
     開発ノート: 'Dev notes',
-    スキーレポート: 'Ski reports',
+    'BC ログ': 'Backcountry logs',
   };
   const field = blogSets.apiFields.find(field => field.fieldId === 'category');
   assert.deepEqual(field.selectItems.map(item => item.value), Object.keys(labels));
@@ -32,6 +32,12 @@ test('ブログセットの全選択肢を日本語版と英語版のカテゴ�
   }
 });
 
+test('旧カテゴリーの公開記事も日英の BC ログに含め、ルートマップを維持する', () => {
+  const log = samples.find(set => set.routeId);
+  const legacy = blogSetSchema.parse({ ...log, category: ['スキーレポート'] });
+  assert.deepEqual(postsFromSets([legacy]), postsFromSets([blogSetSchema.parse(log)]));
+});
+
 test('記事に旧フィールドがあってもセットには選択肢のうち1件が必須', () => {
   const blog_ja = { ...samples[0].blog_ja, category: ['開発ノート'] };
   for (const category of [undefined, null, [], ['使い方'], ['活用方法', '開発ノート']]) {
@@ -39,13 +45,13 @@ test('記事に旧フィールドがあってもセットには選択肢のう�
   }
 });
 
-test('ルートマップIDはスキーレポートに限り日英で共有し、未設定や空白なら地図を省く', () => {
+test('ルートマップIDは「BC ログ」に限り日英で共有し、未設定や空白なら地図を省く', () => {
   const report = samples.find(set => set.routeId);
   const posts = routeId => postsFromSets([blogSetSchema.parse({ ...report, routeId })]);
   assert.deepEqual(posts(' ' + report.routeId + ' ').map(p => p.routeId), [report.routeId, report.routeId]);
   for (const empty of [undefined, null, '', '  ']) assert.ok(posts(empty).every(p => p.routeId === undefined));
   assert.throws(() => posts('../invalid'), { name: 'ZodError' });
-  assert.throws(() => blogSetSchema.parse({ ...report, category: ['開発ノート'] }), /スキーレポート/);
+  assert.throws(() => blogSetSchema.parse({ ...report, category: ['開発ノート'] }), /BC ログ/);
 });
 
 test('公開記事が0件でも取得に成功する', async t => {
@@ -59,7 +65,7 @@ test('管理用 locale に依存せず参照位置で言語を決め、各記事
   const next = { ...samples[1].blog_ja, publishedAt: '2026-12-31T00:00:00Z' };
   t.mock.method(globalThis, 'fetch', async () => page([
     { id: 'both', category: ['活用方法'], blog_ja: ja, blog_en: en },
-    { id: 'japanese', category: ['スキーレポート'], blog_ja: next },
+    { id: 'japanese', category: ['BC ログ'], blog_ja: next },
     { id: 'unpublished', category: ['開発ノート'], blog_ja: null, blog_en: null },
   ]));
   const posts = await load();
@@ -155,7 +161,7 @@ test('セットの下書きキーを照合できなければ参照記事を要�
   }
 });
 
-test('入力途中のセットは記事を残し、無効なルートやスキー以外のカテゴリーからは地図を要求しない', async t => {
+test('入力途中のセットは記事を残し、無効なルートや「BC ログ」以外のカテゴリーからは地図を要求しない', async t => {
   const query = new URLSearchParams({ id: 'set', draftKey: 'key+&x' });
   const set = { id: 'set', blog_ja: { id: 'ja', title: '編集中' }, category: [], routeId: '' };
   t.mock.method(globalThis, 'fetch', async url => {
@@ -171,7 +177,7 @@ test('入力途中のセットは記事を残し、無効なルートやスキ�
   assert.equal(draft.post.category, undefined);
   assert.equal(draft.bilingual, false);
   assert.equal(draft.invalidRoute, false);
-  for (const [category, id] of [['開発ノート', '20270115-hakuba-a8f32c'], ['スキーレポート', '../other']]) {
+  for (const [category, id] of [['開発ノート', '20270115-hakuba-a8f32c'], ['BC ログ', '../other']]) {
     set.category = [category];
     set.routeId = id;
     const result = await load();
