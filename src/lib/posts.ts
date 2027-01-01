@@ -43,14 +43,13 @@ export const getListings = snapshot(async () => {
     const posts = all.filter(post => post.lang === lang);
     const translated = new Set(all.filter(post => post.lang !== lang).map(post => post.setId));
     const featured = posts.find(post => post.setId === featuredId);
-    const cards = featured ? posts.filter(post => post !== featured) : posts;
-    return { lang, posts, featured, cards, translated };
+    return { lang, posts, featured, translated };
   });
 });
 
 // HTML と Markdown で、おすすめ記事、カテゴリー、ページ境界を揃える。
 export function listPages({ paginate }: GetStaticPathsOptions, listings: Awaited<ReturnType<typeof getListings>>) {
-  return listings.flatMap(({ lang, posts, featured, cards }) => {
+  return listings.flatMap(({ lang, posts, featured }) => {
     const groups = Map.groupBy(posts, post => post.category[0]);
     const categories = categoryLabels[lang].filter(name => groups.has(name));
 
@@ -64,7 +63,7 @@ export function listPages({ paginate }: GetStaticPathsOptions, listings: Awaited
       }));
     }
 
-    const paths = pages(cards);
+    const paths = pages(posts);
     for (const [category, items] of groups) paths.push(...pages(items, category));
     return paths;
   });

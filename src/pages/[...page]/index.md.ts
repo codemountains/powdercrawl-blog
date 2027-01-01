@@ -45,7 +45,7 @@ export const GET: APIRoute<Props> = ({ site, props }) => {
     lines.push(`# ${title}${category ? ' — ' + plain(category) : ''}`, description[lang]);
     if (bilingual) lines.push(link(en ? '日本語' : 'English', homePath(other)));
     if (categories.length) lines.push(categories.map(name => link(name, listPath(1, name, lang))).join(' · '));
-    if (featured) lines.push(`## ${en ? 'Featured' : 'おすすめ記事'}`, summary(featured));
+    if (featured) lines.push(summary(featured));
     if (!featured && !data.length) lines.push('記事はただいま準備中です。');
     if (data.length) {
       lines.push(`## ${en ? 'Articles' : '記事一覧'} (${currentPage}/${lastPage})`);
