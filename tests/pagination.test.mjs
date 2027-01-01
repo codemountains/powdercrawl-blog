@@ -121,6 +121,7 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   const unused = '20270115-unused-000001';
   const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14, 25, (sets, dir) => {
     sets[1].routeId = routeId;
+    sets[1].blog_en.content += '<h2 id="ski-route-heading">Conditions</h2>';
     sets.push({ id: 'hidden', category: ['スキーレポート'], blog_ja: null, blog_en: null, routeId: unused });
     const route = JSON.parse(readFileSync(`fixtures/routes/${routeId}.geojson`, 'utf8'));
     // 公開用の丸め前の端点が地図の表示範囲にも残らないことを確認する。
@@ -144,7 +145,15 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
     // 全画面化する領域に、操作ボタンを置く見出しと地図が両方あること。
     const viewer = page.match(/class="route-viewer"[^>]*>([\s\S]*?)<noscript>/)?.[1];
     assert.match(viewer, /class="route-heading".*id="ski-route-heading".*data-route-map=/s);
-    assert.ok(viewer.includes(prefix ? 'Route Map' : 'ルートマップ'));
+    const title = prefix ? 'Route Map' : 'ルートマップ';
+    assert.ok(viewer.includes(title));
+    const toc = page.match(/<aside\b[^>]*>(.*?)<\/aside>/s)[1];
+    const targets = Array.from(page.matchAll(/<h2 id="([^"]+)"/g), match => match[1]);
+    assert.deepEqual(targets, prefix
+      ? ['ski-route-heading', 'section-1']
+      : ['ski-route-heading', 'section-1', 'section-2', 'section-3']);
+    assert.deepEqual(Array.from(toc.matchAll(/href="#([^"]+)"/g), match => match[1]), targets);
+    assert.ok(toc.includes('href="#ski-route-heading"') && toc.includes(title));
     assert.doesNotMatch(page, /137\.813456789|elapsedSeconds|segmentId|yamap/);
     assert.doesNotMatch(html(prefix + '/posts/post-1/'), /data-route-map=|ski-route-heading/);
   }
