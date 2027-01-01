@@ -1,0 +1,16 @@
+---
+import RouteMap from './RouteMap.astro';
+import RouteStats from './RouteStats.astro';
+import type { RouteMapOptions } from '../lib/map/create-map';
+import type { Stats } from '../lib/routes/schema';
+
+type Props = RouteMapOptions & { stats: Stats };
+const { lang, data, camera, bounds, stats } = Astro.props;
+---
+<section class="ski-route" aria-labelledby="ski-route-heading">
+  <RouteMap lang={lang} data={data} camera={camera} bounds={bounds} />
+  <RouteStats lang={lang} stats={stats} />
+</section>
+<style>
+  .ski-route { grid-column: 1; min-width: 0; }
+</style>

@@ -13,8 +13,8 @@ const en = lang === 'en';
 const other = en ? 'ja' : 'en';
 const home = preview ? new URL(homePath(lang), Astro.site).href : homePath(lang);
 const feed = home + 'rss.xml';
-const alternate = post ? postPath({ ...post, lang: other }) : homePath(other);
-const showAlternates = bilingual && (post || Astro.url.pathname === home);
+const alternate = preview ? '?lang=' + other : post ? postPath({ ...post, lang: other }) : homePath(other);
+const showAlternates = !preview && bilingual && (post || Astro.url.pathname === home);
 const heading = post?.title ?? pageTitle;
 const fullTitle = heading ? `${heading} | ${title}` : title;
 const summary = post?.description ?? description[lang];
@@ -79,9 +79,20 @@ const imageAlt = cover
         </a>
         <nav aria-label={en ? 'Main navigation' : 'メインナビゲーション'}>
           {bilingual && (
-            <a class="language" lang={other} hreflang={other} href={alternate} aria-label={en ? '日本語' : 'English'}>
+            <a class="language" lang={other} hreflang={other} href={alternate} aria-label={en ? '日本語' : 'English'} hidden={preview}>
               <Icon name="languages" size={18} />{en ? 'JA' : 'EN'}
             </a>
+          )}
+          {preview && bilingual && (
+            <script is:inline>
+              // 下書きキーは HTML に埋め込まず、同じセットの言語だけを切り替える。
+              const link = document.querySelector('a.language');
+              const query = new URLSearchParams(location.search);
+              link.href = '?' + new URLSearchParams({
+                id: query.get('id'), draftKey: query.get('draftKey'), lang: link.lang,
+              });
+              link.hidden = false;
+            </script>
           )}
           {!preview && <Search lang={lang} />}
           <a href="https://powdercrawl.com/" class="to-main" aria-label={en ? 'Open Powdercrawl' : 'Powdercrawl'}>

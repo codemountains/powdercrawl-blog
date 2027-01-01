@@ -1,11 +1,12 @@
 import { addProtocol, AttributionControl, Map, ScaleControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import type { Camera } from '../routes/schema';
+import type { publicRoute } from '../routes/optimize';
 import { addControls } from './controls';
 import { routeStyle } from './style';
 import { loadElevation } from './terrain';
 
 export interface RouteMapOptions {
-  url: string;
+  data: string | ReturnType<typeof publicRoute>;
   lang: 'ja' | 'en';
   camera: Camera;
   bounds: [number, number, number, number];
@@ -27,7 +28,7 @@ async function markEndpoints(map: Map) {
 }
 
 // ブログとローカルの公開前プレビューで同じスタイル、カメラ、コントロールを使う。
-export function createMap(container: HTMLElement, { lang, url, camera, bounds }: RouteMapOptions, workerUrl: string): Map {
+export function createMap(container: HTMLElement, { lang, data, camera, bounds }: RouteMapOptions, workerUrl: string): Map {
   // MapLibre のモジュール Worker を、各ビルドが生成した URL から読み込む。
   setWorkerUrl(workerUrl);
   addProtocol('gsj-dem', loadElevation);
@@ -39,7 +40,7 @@ export function createMap(container: HTMLElement, { lang, url, camera, bounds }:
   const framing = { padding: 54, maxZoom: 16, pitch: camera.pitch, bearing: camera.bearing };
   const map = new Map({
     container, bounds, fitBoundsOptions: framing, minZoom: 9, maxZoom: 18, maxPitch: 80,
-    style: routeStyle(url, camera.exaggeration),
+    style: routeStyle(data, camera.exaggeration),
     renderWorldCopies: false, scrollZoom: false, cooperativeGestures: true,
     attributionControl: false,
     locale: en ? { 'Map.Title': 'Ski route' } : {

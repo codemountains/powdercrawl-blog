@@ -32,7 +32,7 @@ try {
   if (importing) cancel.textContent = 'キャンセル';
 
   const map = createMap(document.getElementById('map')!, {
-    url: new URL('route.geojson', location.href).href, lang: 'ja', camera, bounds,
+    data: new URL('route.geojson', location.href).href, lang: 'ja', camera, bounds,
   }, new URL('worker.js', location.href).href);
   activeMap = map;
   const current = () => ({

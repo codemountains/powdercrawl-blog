@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { getSecret } from 'astro:env/server';
 import { sampleMode } from '../posts';
-import { routeBounds, routeIdSchema } from './schema.ts';
-import { publicRoute } from './optimize.ts';
-import { createStorage, parseRoute } from './storage.ts';
+import { routeIdSchema } from './schema.ts';
+import { mapRoute } from './optimize.ts';
+import { parseRoute } from './r2.ts';
+import { createStorage } from './storage.ts';
 
 let storage: ReturnType<typeof createStorage> | undefined;
 
@@ -14,10 +15,7 @@ async function load(id: string) {
     : await (storage ??= createStorage(getSecret)).get(id).catch(() => {
         throw new Error(`R2 のルート ${id} を取得・検証できません。ID、データ、読み取り権限を確認してください。`);
       });
-  const { camera, stats } = source.properties;
-  const data = publicRoute(source);
-  // 表示範囲も公開用の座標から算出し、元の精度や時刻を HTML に渡さない。
-  const bounds = routeBounds(data.features.map(f => f.geometry.coordinates));
+  const { camera, stats, bounds, data } = mapRoute(source);
   return { camera, stats, bounds, url: `/routes/${id}.geojson`, json: JSON.stringify(data) };
 }
 

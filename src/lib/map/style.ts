@@ -1,4 +1,4 @@
-import type { StyleSpecification, RasterDEMSourceSpecification } from 'maplibre-gl';
+import type { StyleSpecification, RasterDEMSourceSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
 
 // 産総研シームレス標高タイル v2 が配信する地理院 DEM10B。陰影と地形で解像度を独立させる。
 const elevation: RasterDEMSourceSpecification = {
@@ -13,7 +13,7 @@ export const basemaps = {
 };
 const line = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
-export function routeStyle(url: string, exaggeration: number): StyleSpecification {
+export function routeStyle(data: GeoJSONSourceSpecification['data'], exaggeration: number): StyleSpecification {
   return {
     version: 8,
     sources: {
@@ -24,7 +24,7 @@ export function routeStyle(url: string, exaggeration: number): StyleSpecificatio
       },
       terrain: { ...elevation },
       shade: { ...elevation },
-      track: { type: 'geojson', data: url },
+      track: { type: 'geojson', data },
       endpoints: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     terrain: { source: 'terrain', exaggeration },

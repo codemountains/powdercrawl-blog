@@ -1,37 +1,8 @@
 ---
-import { getSecret } from 'astro:env/server';
-import Layout from '../../src/layouts/Layout.astro';
-import Article from '../../src/components/Article.astro';
-import { fetchDraft } from '../../src/lib/microcms';
+import Preview from '../components/Preview.astro';
+import { loadPreview } from '../preview';
 
-Astro.response.headers.set('Cache-Control', 'private, no-store');
-Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-Astro.response.headers.set('Referrer-Policy', 'no-referrer');
-
-const result = await fetchDraft(
-  getSecret('MICROCMS_SERVICE_DOMAIN') ?? '',
-  getSecret('MICROCMS_API_KEY') ?? '',
-  import.meta.env.MICROCMS_BLOGS_ENDPOINT?.trim() || 'blogs',
-  Astro.url.searchParams,
-);
-const messages = {
-  400: 'プレビューの URL が不正です。microCMS の「画面プレビュー」から開いてください。',
-  404: '下書きが見つかりません。microCMS で記事を保存してから、もう一度開いてください。',
-  502: '下書きを読み込めませんでした。時間をおいてもう一度お試しください。',
-  503: 'プレビューの接続設定を確認してください。',
-};
+const result = await loadPreview('blogs', Astro.url.searchParams, Astro.response);
 if (typeof result === 'number') Astro.response.status = result;
-const lang = typeof result === 'number' ? 'ja' : result.lang;
 ---
-<Layout preview lang={lang} pageTitle={lang === 'en' ? 'Draft preview' : '下書きプレビュー'}>
-  {typeof result === 'number' ? (
-    <section>
-      <h1>プレビューを表示できません</h1>
-      <p>{messages[result]}</p>
-    </section>
-  ) : <Article post={result} />}
-</Layout>
-<style>
-  section { padding-block: 12vh; text-align: center; color: var(--muted); }
-  h1 { font-size: 1.4rem; margin-bottom: 1rem; }
-</style>
+<Preview result={result} />

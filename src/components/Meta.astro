@@ -3,7 +3,7 @@ import type { DraftPost, Post } from '../lib/microcms';
 import { formatDate } from '../lib/posts';
 interface Props { post: Post | DraftPost }
 const { post } = Astro.props;
-const category = 'category' in post ? post.category[0] : undefined;
+const category = post.category?.[0];
 if (!category && !post.publishedAt) return null;
 ---
 <div class="meta">

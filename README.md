@@ -25,6 +25,7 @@ npm run dev
 | --- | --- |
 | `MICROCMS_SERVICE_DOMAIN` | `xxxxx.microcms.io` の `xxxxx` 部分 |
 | `MICROCMS_API_KEY` | ブログ用の読み取りキー |
+| `MICROCMS_SET_PREVIEW_API_KEY` | ステージングのセットプレビュー専用キー。未設定時は `MICROCMS_API_KEY` を使用 |
 | `MICROCMS_BLOGS_ENDPOINT` | プレビューで取得する記事のエンドポイント名。初期値は `blogs` |
 | `MICROCMS_BLOG_SETS_ENDPOINT` | セットのエンドポイント名。初期値は `blog-sets` |
 | `MICROCMS_HOMEPAGE_ENDPOINT` | トップページ設定のエンドポイント名。初期値は `homepage` |
@@ -37,17 +38,26 @@ npm run dev
 
 ## ステージングで下書きを確認する
 
-1. GitHub の **Settings → Secrets and variables → Actions** で、ステージング用の Repository secrets に `STAGING_CLOUDFLARE_ACCOUNT_ID` と `STAGING_CLOUDFLARE_API_TOKEN`（Workers のデプロイ用）を登録します。既存の `MICROCMS_SERVICE_DOMAIN` と `MICROCMS_API_KEY` も使います。記事 API の名前を変えた場合だけ、Repository variable に `MICROCMS_BLOGS_ENDPOINT` を設定してください。
-2. [Deploy staging preview](.github/workflows/staging.yml) が `main` への push または `main` での手動実行で `powdercrawl-blog-staging` をデプロイします。microCMS の接続情報はデプロイ時に [Worker の Secret](https://developers.cloudflare.com/cf/projects/#deploy) として渡します。プルリクエストでは Secrets を使わず、ビルド、モックテスト、dry-run まで実行します。
-3. microCMS で **blogs → API設定 → [画面プレビュー](https://document.microcms.io/manual/screen-preview)** の遷移先 URL を次の形式で登録します。`<subdomain>` はデプロイ先の `workers.dev` サブドメインに置き換えます。
+### セットと記事のプレビュー
 
-   ```text
-   https://powdercrawl-blog-staging.<subdomain>.workers.dev/preview/?id={CONTENT_ID}&draftKey={DRAFT_KEY}
-   ```
+microCMS の各 API で **API設定 → [画面プレビュー](https://document.microcms.io/manual/screen-preview)** に次の遷移先 URL を登録します。`<subdomain>` はステージングの `workers.dev` サブドメインに置き換えます。
 
-4. 記事を下書き保存して「画面プレビュー」を開きます。Worker が毎回 [記事を1件取得](https://document.microcms.io/content-api/get-content#draftkey)するため、セットへの登録や再ビルドは不要です。`locale` が `en_US` なら英語、未選択なら日本語で表示します。プレビューではセットのカテゴリーを表示しません。公開前の記事では公開日も省きます。
+| API | 遷移先 URL |
+| --- | --- |
+| `blog-sets` | `https://powdercrawl-blog-staging.<subdomain>.workers.dev/preview/blog-sets/?id={CONTENT_ID}&draftKey={DRAFT_KEY}` |
+| `blogs` | `https://powdercrawl-blog-staging.<subdomain>.workers.dev/preview/?id={CONTENT_ID}&draftKey={DRAFT_KEY}` |
 
-プレビュー URL を知っている人は下書きを閲覧できます。実際の URL は公開しないでください。API キーには `blogs` の GET を許可し、「下書き全取得」は無効にします。プレビューはキャッシュを禁止し、検索エンジンにインデックスしないよう指示します。本番の静的サイトにはプレビューのルートを生成しません。
+- **セットで確認**　`blog-sets` に日英の記事を紐付け、セットを下書き保存して「画面プレビュー」を開きます。最初は日本語を優先し、両方の記事を取得できた場合はヘッダーの **EN / JA** で切り替えられます。URL に `&lang=en` または `&lang=ja` を追加して初期言語を指定できます。スキーレポートに `routeId` を設定すると、両言語で同じ3D地図と統計を確認できます。
+- **記事だけを確認**　`blogs` で下書き保存して「画面プレビュー」を開きます。セットへの登録は不要で、カテゴリーと地図は表示されません。`locale` が `en_US` なら英語、それ以外は日本語で表示します。
+
+プレビューは再ビルド不要です。URL を知っている人は下書きや軌跡を閲覧できるため、実際の URL は公開しないでください。Worker はキャッシュを禁止し、検索エンジンにインデックスしないよう指示します。本番の静的サイトにはプレビューのルートを生成しません。
+
+### ステージングの接続設定
+
+1. GitHub の **Settings → Secrets and variables → Actions** で、Repository secrets に `STAGING_CLOUDFLARE_ACCOUNT_ID` と `STAGING_CLOUDFLARE_API_TOKEN`（Workers のデプロイ用）を登録します。既存の `MICROCMS_SERVICE_DOMAIN`、`MICROCMS_API_KEY` と[本番用の R2 読み取り設定](#初回の設定)も使います。API 名を変えた場合は Repository variables に `MICROCMS_BLOGS_ENDPOINT`、`MICROCMS_BLOG_SETS_ENDPOINT` を設定します。
+2. セット用の Repository secret `MICROCMS_SET_PREVIEW_API_KEY` に、[マネジメント API の「コンテンツの取得（一覧・詳細）」](https://document.microcms.io/management-api/get-content) と `blog-sets`・`blogs` の GET を許可したキーを登録します。Worker は管理 API でセットの ID と `draftKey` を照合してから、`depth: 1` で日英の記事を取得し、セットが参照するルートだけを R2 から読みます。
+3. [参照先の下書き](https://document.microcms.io/manual/relation)も表示するには、専用キーの [`blogs` の個別権限](https://document.microcms.io/content-api/x-microcms-api-key) で「GET」と「下書きコンテンツの全取得」を有効にします。通常の GET では未公開記事は取得できず、公開済みの記事は公開版が表示されます。専用キーを省略すると `MICROCMS_API_KEY` が使われ、管理 API の権限がなければセットプレビューは HTTP 503 を返します。**本番と単記事プレビューに使う `MICROCMS_API_KEY` では下書き全取得を無効にしてください。**
+4. [Deploy staging preview](.github/workflows/staging.yml) が `main` への push または `main` での手動実行で `powdercrawl-blog-staging` をデプロイし、接続情報を [Worker の Secret](https://developers.cloudflare.com/cf/projects/#deploy) として渡します。プルリクエストでは Secrets を使わず、ビルド、モックテスト、dry-run まで実行します。
 
 ローカルでは `.env` を設定して `npm run dev:staging` を実行し、同じパスとクエリを `http://localhost:4321` に付けて開きます。接続情報がない場合も `npm run build:staging` の直後に `npm run test:staging` を実行すると、Miniflare でビルド済み Worker を検証できます。
 
@@ -93,7 +103,7 @@ npm run route -- preview fixtures/routes/sample.gpx
 1. microCMS の `blog-sets` に任意のテキストフィールド「滑走ルートID」(`routeId`) を追加します。[インポート用スキーマ](microcms/blog-sets.json) に含まれています。既存のセットは変更不要です。
 2. Cloudflare R2 の Standard バケット `powdercrawl-blog-routes` を非公開で使用します。r2.dev とカスタムドメインは無効のままにします。[R2 の S3 互換キー](https://developers.cloudflare.com/r2/api/tokens/) はこのバケットに限定し、ローカルと GitHub Actions で分けます。
 3. ローカルは Object Read & Write の **Access Key ID** と **Secret Access Key** を使用します。Git 管理外の `.env` に [設定例](.env.example) の `R2_ACCOUNT_ID`、`R2_BUCKET_NAME`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` を設定し、ファイルは所有者のみ読み書き可能にします。削除時はブログ用の microCMS 読み取り設定も必要です。
-4. GitHub の Actions の Repository secrets に Object Read only の `R2_ACCESS_KEY_ID` と `R2_SECRET_ACCESS_KEY` を登録します。アカウントは本番の `CLOUDFLARE_ACCOUNT_ID` を共用し、[公開ビルド](.github/workflows/deploy.yml) だけに渡します。PR とステージングは R2 を使用しません。
+4. GitHub Actions の Repository secrets に Object Read only の `R2_ACCESS_KEY_ID` と `R2_SECRET_ACCESS_KEY` を登録します。[公開ビルド](.github/workflows/deploy.yml)とステージングの Worker はこの読み取りキーを共用し、どちらも本番の `CLOUDFLARE_ACCOUNT_ID` を `R2_ACCOUNT_ID` として使います。
 
 #### 投稿するとき
 
@@ -103,8 +113,8 @@ npm run route -- import ~/Downloads/activity.gpx --name hakuba
 
 1. 移動距離・標高と、地図に残る区間を確認します。自宅や宿泊先が含まれるときはキャンセルし、例えば `--trim-start 300 --trim-end 200` を追加して先頭300m、末尾200mを除外します。境界内に残る記録点だけを保存します。途中に非公開にしたい場所がある場合は事前に GPX を編集してください。
 2. ドラッグで見たい方向と傾斜を調整し、地形の強調倍率を選択します。中心とズームは記事の幅に合わせて計算します。「この設定で続ける」を選び、ターミナルで `y` を入力すると非公開 R2 に保存します。記録日時のない GPX は `--date 2027-01-15` のように活動日を指定します。通常は日本時間で判定します。
-3. 出力された ID を microCMS の **ブログセット → スキーレポート → 滑走ルートID** に貼り付け、記事とセットを公開します。`--name` は半角英小文字・数字・区切りのハイフンで48文字以内です。日付と識別名は公開 URL に含まれるため個人情報を使わないでください。
-4. デプロイ後、日英の同じ記事で地図と統計を確認します。microCMS の下書きプレビューは記事単体なので地図は CLI で確認します。ルートがない場合は ID を空欄にします。
+3. 出力された ID を microCMS の **ブログセット → スキーレポート → 滑走ルートID** に貼り付けて下書き保存します。ルートがない場合は ID を空欄にします。`--name` は半角英小文字・数字・区切りのハイフンで48文字以内です。日付と識別名は公開 URL に含まれるため個人情報を使わないでください。
+4. [セットの画面プレビュー](#セットと記事のプレビュー)で記事、3D地図、統計を確認します。両言語がある場合は **EN / JA** で切り替えて確認し、記事とセットを公開します。
 
 ```sh
 npm run route -- list
@@ -119,14 +129,14 @@ npm run route -- preview output/routes/20270115-hakuba-a8f32c.geojson
 
 - GPX の trkseg ごとに軌跡を分けます。移動距離はリフトを含む区間内の水平距離の合計です。累積標高は5m未満の小さな折り返しを抑えた概算です。標高が欠けた場合など、計算できない指標は「—」と表示します。
 - R2 の `v1/<ID>.geojson` にトリミング後の座標・標高・経過秒・統計・カメラ設定を保存します。GPX 本体、心拍数、端末情報、ウェイポイントは保存しません。ダウンロード先の `output/routes/` は非公開データとして扱ってください。
-- Astro は公開記事が参照する ID だけを取得します。公開する `/routes/<ID>.geojson` は経緯度を小数5桁に丸め、約2mを目安に間引き、時刻・標高を除外します。**表示した軌跡は誰でも取得できます。** 記事の公開終了や ID の変更は次回デプロイ成功時に反映されます。ビルド失敗時は直前の配信が継続します。
+- 本番ビルドでは Astro が公開記事の参照する ID だけを取得します。公開する `/routes/<ID>.geojson` は経緯度を小数5桁に丸め、約2mを目安に間引き、時刻・標高を除外します。ステージングでは同じ処理を施した軌跡をプレビュー内に埋め込みます。**公開記事の軌跡は誰でも取得できます。** 記事の公開終了や ID の変更は次回デプロイ成功時に反映されます。ビルド失敗時は直前の配信が継続します。
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) を地図の表示直前に読み込みます。[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)の淡色地図・写真を背景に、[産総研のシームレス標高タイル v2](https://tiles.gsj.jp/tiles/elev2/index.html)（国土地理院 DEM10B）をブラウザーで Terrain-RGB に変換します。標高の取得に失敗したら2Dに戻ります。WebGL 2 が使えなくても統計と本文は読めます。
 
 ### blogs のフィールド
 
 | フィールド | 用途 |
 | --- | --- |
-| `locale` | セット編集時の識別と下書きプレビューの言語指定用（任意）。公開時の言語は `blog_ja` / `blog_en` で決まります |
+| `locale` | セット編集時の識別と記事単体プレビューの言語指定用（任意）。セットプレビューと公開時の言語は `blog_ja` / `blog_en` で決まります |
 | `title` | 記事のタイトル |
 | `description` | おすすめ記事と共有時の説明文 |
 | `eyecatch` | 一覧と本文で使う画像。横長の 3:2 を推奨 |
