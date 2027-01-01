@@ -48,6 +48,10 @@ jobs:
           MICROCMS_API_KEY: ${{ secrets.MICROCMS_API_KEY }}
           MICROCMS_BLOG_SETS_ENDPOINT: ${{ vars.MICROCMS_BLOG_SETS_ENDPOINT }}
           MICROCMS_HOMEPAGE_ENDPOINT: ${{ vars.MICROCMS_HOMEPAGE_ENDPOINT }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET_NAME: powdercrawl-blog-routes
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           # 接続情報が空だとサンプル記事が生成されるため、本番ではビルドを止める。
           if [[ -z "${MICROCMS_SERVICE_DOMAIN//[[:space:]]/}" || -z "${MICROCMS_API_KEY//[[:space:]]/}" ]]; then

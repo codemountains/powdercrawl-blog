@@ -29,7 +29,7 @@ function checkImagePriority(page, count) {
   return main;
 }
 
-function buildBlog(t, homepage, translations = 0, count = 25) {
+function buildBlog(t, homepage, translations = 0, count = 25, prepareFixtures) {
   const root = mkdtempSync(join(tmpdir(), 'powdercrawl-pagination-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync('src', join(root, 'src'), { recursive: true });
@@ -47,6 +47,7 @@ function buildBlog(t, homepage, translations = 0, count = 25) {
     blog_en: i < translations ? { ...post, id: `en-${post.id}`, title: `English ${post.id}`, content: '<p>Powder</p>' } : null,
   }));
   mkdirSync(join(root, 'fixtures'));
+  prepareFixtures?.(sets, join(root, 'fixtures'));
   writeFileSync(join(root, 'fixtures/blog-sets.json'), JSON.stringify(sets));
   writeFileSync(join(root, 'fixtures/homepage.json'), JSON.stringify(homepage));
   execFileSync(process.execPath, [resolve('node_modules/astro/bin/astro.mjs'), 'build', '--silent'], {
@@ -116,7 +117,34 @@ for (const [label, homepage] of [
 }
 
 test('セットIDで日英の記事とおすすめを対応付け、一覧・検索・RSSを言語ごとに生成する', t => {
-  const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14);
+  const { routeId } = samples.find(set => set.routeId);
+  const unused = '20270115-unused-000001';
+  const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14, 25, (sets, dir) => {
+    sets[1].routeId = routeId;
+    sets.push({ id: 'hidden', category: ['スキーレポート'], blog_ja: null, blog_en: null, routeId: unused });
+    const route = JSON.parse(readFileSync(`fixtures/routes/${routeId}.geojson`, 'utf8'));
+    // 公開用の丸め前の端点が地図の表示範囲にも残らないことを確認する。
+    route.features[0].geometry.coordinates[0][0] = route.properties.bounds[2] = 137.813456789;
+    mkdirSync(join(dir, 'routes'));
+    for (const id of [routeId, unused]) {
+      route.properties.id = id;
+      writeFileSync(join(dir, 'routes', id + '.geojson'), JSON.stringify(route));
+    }
+  });
+  const url = `/routes/${routeId}.geojson`;
+  const data = JSON.parse(read(url));
+  assert.deepEqual(Object.keys(data).sort(), ['features', 'type']);
+  assert.deepEqual(data.features[0].properties, { activity: 'unknown' });
+  assert.deepEqual(data.features[0].geometry.coordinates[0], [137.81346, 36.69984]);
+  assert.ok(!exists(`/routes/${unused}.geojson`));
+  assert.ok(!exists('/en' + url));
+  for (const [prefix, label] of [['', '移動距離'], ['/en', 'Distance']]) {
+    const page = html(prefix + '/posts/post-2/');
+    assert.ok(page.includes(url) && page.includes(label));
+    assert.match(page, /data-route-map=/);
+    assert.doesNotMatch(page, /137\.813456789|elapsedSeconds|segmentId|yamap/);
+    assert.doesNotMatch(html(prefix + '/posts/post-1/'), /data-route-map=/);
+  }
   const home = html('/en/');
   assert.ok(read('_redirects').includes('/posts/ja-post-2/ /posts/post-2/ 301'));
   assert.doesNotMatch(read('_redirects'), /en-post-/);

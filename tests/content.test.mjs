@@ -39,6 +39,15 @@ test('記事に旧フィールドがあってもセットには選択肢のう�
   }
 });
 
+test('滑走ルートIDはスキーレポートに限り日英で共有し、未設定や空白なら地図を省く', () => {
+  const report = samples.find(set => set.routeId);
+  const posts = routeId => postsFromSets([blogSetSchema.parse({ ...report, routeId })]);
+  assert.deepEqual(posts(' ' + report.routeId + ' ').map(p => p.routeId), [report.routeId, report.routeId]);
+  for (const empty of [undefined, null, '', '  ']) assert.ok(posts(empty).every(p => p.routeId === undefined));
+  assert.throws(() => posts('../invalid'), { name: 'ZodError' });
+  assert.throws(() => blogSetSchema.parse({ ...report, category: ['開発ノート'] }), /スキーレポート/);
+});
+
 test('公開記事が0件でも取得に成功する', async t => {
   t.mock.method(globalThis, 'fetch', async () => page([]));
   assert.deepEqual(await load(), []);

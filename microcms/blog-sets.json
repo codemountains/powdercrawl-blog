@@ -28,6 +28,13 @@
       "referencedApiEndpoint": "blogs",
       "listViewFieldId": "title",
       "required": false
+    },
+    {
+      "fieldId": "routeId",
+      "name": "滑走ルートID",
+      "kind": "text",
+      "required": false,
+      "description": "スキーレポートに地図を表示する場合、GPX取り込み時に発行されたルートIDを入力してください。"
     }
   ],
   "customFields": []

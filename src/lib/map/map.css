@@ -1,0 +1,50 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* CLI のプレビューでも地図内は同じ配色。画面外のブログのテーマから切り離す。 */
+.ski-map {
+  color-scheme: light;
+  color: #0b3a4a;
+  font-family: Geist, Arial, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+.ski-map:fullscreen, .ski-map.maplibregl-pseudo-fullscreen { height: 100%; border-radius: 0; }
+.ski-map .maplibregl-ctrl-group button { width: 36px; height: 36px; }
+.ski-map .maplibregl-ctrl-bottom-right { max-width: calc(100% - 90px); }
+.ski-map .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.4; background: #fffffff2; }
+.ski-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 120px);
+}
+.ski-map-controls > div, .ski-map-status {
+  display: flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 5px #0b3a4a36;
+}
+.ski-map-controls button {
+  min-width: 34px;
+  min-height: 32px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ski-map-controls button:disabled { opacity: .45; cursor: default; }
+.ski-map-controls button:enabled:hover { background: #e8f5f8; }
+.ski-map-controls button[aria-pressed=true]:enabled { color: #fff; background: #096d86; }
+.ski-map-controls button:focus-visible { outline: 2px solid #0b3a4a; outline-offset: 1px; }
+.ski-map-status {
+  position: absolute;
+  left: 10px;
+  bottom: 44px;
+  max-width: calc(100% - 80px);
+  padding: 4px 8px;
+  pointer-events: none;
+}
+.ski-map-status:empty { display: none; }

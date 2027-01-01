@@ -72,6 +72,50 @@ npm run dev
 
 一覧の絞り込みには、その言語の公開記事があるカテゴリーを上の順で表示します。選択肢を変更したときは、[インポート用スキーマ](microcms/blog-sets.json) と [英訳・入力検証](src/lib/microcms.ts) も更新してください。
 
+### スキーレポートに滑走ルートを載せる
+
+GPX の原本は YAMAP に残し、ブログでは **1ルートにつき1個の GeoJSON** を管理します。記事ごとのコミットは不要です。初めて使うときは、まず認証情報なしで架空の軌跡を確認できます。
+
+```sh
+npm run route -- preview fixtures/routes/sample.gpx
+```
+
+ブラウザーが開かない場合は、ターミナルに表示された一時 URL を同じ端末で開きます。プレビューは 127.0.0.1 に限定し、終了するとサーバーも停止します。ブラウザーだけを閉じた場合は Ctrl+C で停止します。背景と標高の取得にはネットワークが必要です。タイルの配信元には閲覧範囲のタイル番号が送信されます。
+
+#### 初回の設定
+
+1. microCMS の `blog-sets` に任意のテキストフィールド「滑走ルートID」(`routeId`) を追加します。[インポート用スキーマ](microcms/blog-sets.json) に含まれています。既存のセットは変更不要です。
+2. Cloudflare R2 の Standard バケット `powdercrawl-blog-routes` を非公開で使用します。r2.dev とカスタムドメインは無効のままにします。[R2 の S3 互換キー](https://developers.cloudflare.com/r2/api/tokens/) はこのバケットに限定し、ローカルと GitHub Actions で分けます。
+3. ローカルは Object Read & Write の **Access Key ID** と **Secret Access Key** を使用します。Git 管理外の `.env` に [設定例](.env.example) の `R2_ACCOUNT_ID`、`R2_BUCKET_NAME`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` を設定し、ファイルは所有者のみ読み書き可能にします。削除時はブログ用の microCMS 読み取り設定も必要です。
+4. GitHub の Actions の Repository secrets に Object Read only の `R2_ACCESS_KEY_ID` と `R2_SECRET_ACCESS_KEY` を登録します。アカウントは本番の `CLOUDFLARE_ACCOUNT_ID` を共用し、[公開ビルド](.github/workflows/deploy.yml) だけに渡します。PR とステージングは R2 を使用しません。
+
+#### 投稿するとき
+
+```sh
+npm run route -- import ~/Downloads/activity.gpx --name hakuba
+```
+
+1. 移動距離・標高と、地図に残る区間を確認します。自宅や宿泊先が含まれるときはキャンセルし、例えば `--trim-start 300 --trim-end 200` を追加して先頭300m、末尾200mを除外します。境界内に残る記録点だけを保存します。途中に非公開にしたい場所がある場合は事前に GPX を編集してください。
+2. ドラッグで見たい方向と傾斜を調整し、地形の強調倍率を選択します。中心とズームは記事の幅に合わせて計算します。「この設定で続ける」を選び、ターミナルで `y` を入力すると非公開 R2 に保存します。記録日時のない GPX は `--date 2027-01-15` のように活動日を指定します。通常は日本時間で判定します。
+3. 出力された ID を microCMS の **ブログセット → スキーレポート → 滑走ルートID** に貼り付け、記事とセットを公開します。`--name` は半角英小文字・数字・区切りのハイフンで48文字以内です。日付と識別名は公開 URL に含まれるため個人情報を使わないでください。
+4. デプロイ後、日英の同じ記事で地図と統計を確認します。microCMS の下書きプレビューは記事単体なので地図は CLI で確認します。ルートがない場合は ID を空欄にします。
+
+```sh
+npm run route -- list
+npm run route -- info 20270115-hakuba-a8f32c
+npm run route -- download 20270115-hakuba-a8f32c
+npm run route -- preview output/routes/20270115-hakuba-a8f32c.geojson
+```
+
+保存済み ID は上書きしません。修正時は再度 import して ID を差し替えます。取り下げるときは、最後の参照を外して公開し、デプロイの成功を確認します。未使用の保存データを破棄するときだけ `npm run route -- delete <ID>` を実行し、同じ ID を入力します。公開中の microCMS 記事と本番配信のどちらかに残っている場合や照合に失敗した場合は削除を中止します。下書きの参照は照合できません。
+
+#### データの処理と配信
+
+- GPX の trkseg ごとに軌跡を分けます。移動距離はリフトを含む区間内の水平距離の合計です。累積標高は5m未満の小さな折り返しを抑えた概算です。標高が欠けた場合など、計算できない指標は「—」と表示します。
+- R2 の `v1/<ID>.geojson` にトリミング後の座標・標高・経過秒・統計・カメラ設定を保存します。GPX 本体、心拍数、端末情報、ウェイポイントは保存しません。ダウンロード先の `output/routes/` は非公開データとして扱ってください。
+- Astro は公開記事が参照する ID だけを取得します。公開する `/routes/<ID>.geojson` は経緯度を小数5桁に丸め、約2mを目安に間引き、時刻・標高を除外します。**表示した軌跡は誰でも取得できます。** 記事の公開終了や ID の変更は次回デプロイ成功時に反映されます。ビルド失敗時は直前の配信が継続します。
+- [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) を地図の表示直前に読み込みます。[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)の淡色地図・写真を背景に、[産総研のシームレス標高タイル v2](https://tiles.gsj.jp/tiles/elev2/index.html)（国土地理院 DEM10B）をブラウザーで Terrain-RGB に変換します。標高の取得に失敗したら2Dに戻ります。WebGL 2 が使えなくても統計と本文は読めます。
+
 ### blogs のフィールド
 
 | フィールド | 用途 |
