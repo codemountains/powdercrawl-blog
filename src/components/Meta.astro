@@ -1,16 +1,22 @@
 ---
 import type { DraftPost, Post } from '../lib/microcms';
 import { formatDate } from '../lib/posts';
-interface Props { post: Post | DraftPost }
-const { post } = Astro.props;
+interface Props { post: Post | DraftPost; categoryUrl?: string }
+const { post, categoryUrl } = Astro.props;
 const category = post.category?.[0];
 if (!category && !post.publishedAt) return null;
 ---
 <div class="meta">
-  {category && <span>{category}</span>}
+  {category && (categoryUrl
+    ? <a class="category" href={categoryUrl}>{category}</a>
+    : <span class="category">{category}</span>)}
   {post.publishedAt && <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>}
 </div>
 <style>
-  .meta { display: flex; gap: .9rem; align-items: center; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  span { color: var(--accent); background: var(--tint); border-radius: .36rem; font-size: .8125rem; padding: .22rem .6rem; font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; column-gap: .5rem; align-items: center; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .category { color: var(--accent); font-weight: 600; }
+  .category + time::before { content: '·' / ''; margin-right: .5rem; }
+  /* 行の高さを変えずに、タップできる範囲を広げる。 */
+  a { padding-block: .65rem; margin-block: -.65rem; }
+  a:hover { text-decoration: underline; }
 </style>
