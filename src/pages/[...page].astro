@@ -20,11 +20,13 @@ const { currentPage, lastPage, data } = page;
 const home = !category && currentPage === 1;
 const listTitle = en ? 'Articles' : '記事一覧';
 const heading = category ? (en ? category : `${category}の記事一覧`) : listTitle;
+// カテゴリー別の一覧では、表示中の見出しをそのままページの見出しにする。
+const ListHeading = category ? 'h1' : 'h2';
 const pageTitle = currentPage === 1 ? heading
   : en ? `${heading} (Page ${currentPage})` : `${heading}（${currentPage}ページ目）`;
 ---
 <Layout lang={lang} pageTitle={home ? undefined : pageTitle} bilingual={bilingual}>
-  <h1 class="sr-only">{home ? title : pageTitle}</h1>
+  {!category && <h1 class="sr-only">{home ? title : pageTitle}</h1>}
   {featured && (
     <article>
       <a class="featured" href={postPath(featured)} aria-label={featured.title}>
@@ -46,7 +48,7 @@ const pageTitle = currentPage === 1 ? heading
   {data.length > 0 && (
     <section id="articles" aria-labelledby="list-title">
       <div class="list-head">
-        <h2 id="list-title">{listTitle}</h2>
+        <ListHeading id="list-title">{heading}</ListHeading>
         {(categories.length > 1 || category) && (
           <nav class="filters" aria-label={en ? 'Filter by category' : 'カテゴリーで絞り込む'}>
             <a aria-current={!category ? 'true' : undefined} href={homePath(lang)}>{en ? 'All' : 'すべて'}</a>
@@ -71,6 +73,11 @@ const pageTitle = currentPage === 1 ? heading
     const match = Array.from(links).find(link => link.dataset.filter === category);
     if (match) location.replace(match.href);
   }
+
+  // 横に並んだ絞り込みが収まらないときも、選択中のカテゴリーを見せる。
+  const filters = document.querySelector<HTMLElement>('.filters');
+  const current = filters?.querySelector<HTMLElement>('[aria-current]');
+  if (filters && current) filters.scrollLeft = current.offsetLeft - (filters.clientWidth - current.offsetWidth) / 2;
 </script>
 <style>
   .featured {
@@ -99,7 +106,7 @@ const pageTitle = currentPage === 1 ? heading
   article + #articles { margin-top: clamp(3rem, 5vw, 4rem); }
   .list-head, .filters { display: flex; align-items: center; gap: 1rem; }
   .list-head { justify-content: space-between; border-bottom: 1px solid var(--line); }
-  .list-head h2 { font-size: 1.5rem; padding-bottom: 1rem; }
+  #list-title { font-size: 1.5rem; padding-bottom: 1rem; }
   .filters { gap: clamp(1.5rem, 2.7vw, 2.25rem); align-self: stretch; }
   .filters a { position: relative; height: 100%; padding: .25rem .1rem 1.25rem; font-size: .9375rem; color: var(--muted); font-weight: 500; }
   .filters a[aria-current], .filters a:hover { color: var(--accent); }
@@ -127,11 +134,18 @@ const pageTitle = currentPage === 1 ? heading
     .intro h2 { font-size: clamp(1.5rem, 5vw, 2rem); margin-top: .7rem; }
     .intro p { margin-block: .8rem 1.2rem; line-height: 1.85; }
   }
-  @media (max-width: 44rem) {
+  @media (max-width: 61.99rem) {
     .list-head { flex-direction: column; align-items: start; gap: .8rem; }
-    .list-head h2 { font-size: 1.3rem; padding: 0; }
-    .filters { gap: .2rem 1.5rem; flex-wrap: wrap; }
-    .filters a { font-size: .875rem; padding-block: .5rem .9rem; height: auto; }
+    #list-title { font-size: 1.3rem; padding: 0; }
+    .filters {
+      --fade: 2.5rem;
+      position: relative; gap: 1.5rem; margin-bottom: -1px; padding-right: var(--fade);
+      overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      mask-image: linear-gradient(to left, transparent, #000 var(--fade));
+    }
+    .filters a { flex: none; font-size: .875rem; padding-block: .6rem .9rem; height: auto; }
+    .filters a[aria-current]::after { bottom: 0; }
+    .filters a:focus-visible { outline-offset: -2px; }
   }
   @media (max-width: 38rem) {
     .intro p { font-size: .9375rem; }

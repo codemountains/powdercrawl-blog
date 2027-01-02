@@ -3,6 +3,7 @@ import Meta from './Meta.astro';
 import Icon from './Icon.astro';
 import Cover from './Cover.astro';
 import { prepareArticle } from '../lib/article';
+import { listPath } from '../lib/pagination';
 import type { DraftPost, Post } from '../lib/microcms';
 import '../styles/prose.css';
 
@@ -22,7 +23,7 @@ if (hasRouteMap) {
     : <p class="preview">{en ? 'Draft preview' : '下書きプレビュー'}</p>}
   <article>
     <header>
-      <Meta post={post} />
+      <Meta post={post} categoryUrl={listUrl && post.category && listPath(1, post.category[0], post.lang)} />
       <h1>{heading.split(/(?<=[？！。])\s+/).map((phrase, i) => (
         <>{i > 0 && ' '}<span>{phrase}</span></>
       ))}</h1>
