@@ -121,6 +121,8 @@ test('セットIDで日英の記事とおすすめを対応付け、一覧・検
   const { routeId } = samples.find(set => set.routeId);
   const unused = '20270115-unused-000001';
   const { read, html, exists } = buildBlog(t, { featuredPost: { id: 'post-2' } }, 14, 25, (sets, dir) => {
+    // 移行中は旧カテゴリーの地図付き記事と新しい BC ログが同じ一覧に並ぶ。
+    sets[1].category = ['スキーレポート'];
     sets[1].routeId = routeId;
     sets[1].blog_en.content += '<h2 id="ski-route-heading">Conditions</h2>';
     sets.push({ id: 'hidden', category: ['BC ログ'], blog_ja: null, blog_en: null, routeId: unused });
