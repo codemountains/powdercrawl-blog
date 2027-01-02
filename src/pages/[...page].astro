@@ -64,14 +64,11 @@ const pageTitle = currentPage === 1 ? heading
   )}
 </Layout>
 <script>
-  import { normalizeCategory } from '../lib/categories';
-
   // 以前の /?category=... へのリンクも該当カテゴリーの先頭で開く。
   const category = new URLSearchParams(location.search).get('category');
   if (category && location.pathname === '/') {
-    const name = normalizeCategory(category);
     const links = document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
-    const match = Array.from(links).find(link => link.dataset.filter === name);
+    const match = Array.from(links).find(link => link.dataset.filter === category);
     if (match) location.replace(match.href);
   }
 </script>

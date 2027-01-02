@@ -32,12 +32,6 @@ test('ブログセットの全選択肢を日本語版と英語版のカテゴ�
   }
 });
 
-test('旧カテゴリーの公開記事も日英の BC ログに含め、ルートマップを維持する', () => {
-  const log = samples.find(set => set.routeId);
-  const legacy = blogSetSchema.parse({ ...log, category: ['スキーレポート'] });
-  assert.deepEqual(postsFromSets([legacy]), postsFromSets([blogSetSchema.parse(log)]));
-});
-
 test('記事に旧フィールドがあってもセットには選択肢のうち1件が必須', () => {
   const blog_ja = { ...samples[0].blog_ja, category: ['開発ノート'] };
   for (const category of [undefined, null, [], ['使い方'], ['活用方法', '開発ノート']]) {

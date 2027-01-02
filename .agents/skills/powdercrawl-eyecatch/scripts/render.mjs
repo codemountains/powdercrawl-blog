@@ -7,10 +7,10 @@ const categories = [
   { ja: 'アップデート情報', en: 'Updates', background: 'updates.svg' },
   { ja: '活用方法', en: 'Guides', background: 'updates.svg' },
   { ja: '開発ノート', en: 'Dev notes', background: 'background.svg' },
-  { ja: 'BC ログ', en: 'Backcountry logs', background: 'ski-reports.svg' },
+  { ja: 'BC ログ', en: 'Backcountry logs', background: 'backcountry-logs.svg' },
 ];
 
-const { id, title, category: inputCategory, lang, showCategory = true, brand = true } = JSON.parse(readFileSync(0, 'utf8'));
+const { id, title, category, lang, showCategory = true, brand = true } = JSON.parse(readFileSync(0, 'utf8'));
 if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('記事IDが不正です。');
 if (title !== null && (typeof title !== 'string' || !title.trim())) {
   throw new Error('タイトルを指定してください。省略する場合は null を使います。');
@@ -19,9 +19,6 @@ if (lang !== undefined && lang !== 'ja' && lang !== 'en') throw new Error('lang 
 if (typeof showCategory !== 'boolean') throw new Error('showCategory には真偽値を指定してください。');
 if (typeof brand !== 'boolean') throw new Error('brand には真偽値を指定してください。');
 
-// microCMS の選択肢が旧名でも画像には新しいラベルを表示する。
-const category = inputCategory === 'スキーレポート' ? 'BC ログ'
-  : inputCategory === 'Ski reports' ? 'Backcountry logs' : inputCategory;
 // 以前の入力形式（英語のカテゴリー名を直接指定）も同じ背景に対応させる。
 const theme = categories.find(({ ja, en }) => category === ja || category === en);
 if (!theme && (category != null || (title !== null && showCategory))) {

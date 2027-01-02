@@ -153,8 +153,6 @@ test('ブログセットの下書きキーを照合し、日英で同じ軽量�
   assert.deepEqual(requests.splice(0), ['metadata']);
 
   const ja = await preview(query + '&routeId=20270115-other-012abc', 200);
-  // microCMS で選択肢の名前を変更する前のセットも同じ地図と新しいラベルで表示する。
-  set.category = ['スキーレポート'];
   const en = await preview(query + '&lang=en', 200);
   assert.deepEqual(requests.splice(0), ['metadata', 'set', 'r2', 'metadata', 'set', 'r2']);
   assert.match(ja, /<html lang="ja"/);

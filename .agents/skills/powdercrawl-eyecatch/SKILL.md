@@ -14,7 +14,7 @@ description: Powdercrawl Blog の microCMS コンテンツIDから、カテゴ�
 | アップデート情報 | Updates | [雪の結晶](assets/updates.svg) |
 | 活用方法 | Guides | [雪の結晶](assets/updates.svg)（アップデート情報と共通） |
 | 開発ノート | Dev notes | [淡い水色の雪山](assets/background.svg) |
-| BC ログ | Backcountry logs | [シュプール](assets/ski-reports.svg) |
+| BC ログ | Backcountry logs | [シュプール](assets/backcountry-logs.svg) |
 
 ## 記事とカテゴリーを取得する
 
